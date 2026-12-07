@@ -1,0 +1,108 @@
+{
+ "version": "2.0",
+ "class": "dataset",
+ "label": "Snabb-KPI (två decimaler)",
+ "source": "SCB",
+ "updated": "2026-12-04T07:00:00Z",
+ "id": [
+  "PrelAggr",
+  "ContentsCode",
+  "Tid"
+ ],
+ "size": [
+  3,
+  2,
+  3
+ ],
+ "role": {
+  "time": [
+   "Tid"
+  ],
+  "metric": [
+   "ContentsCode"
+  ]
+ },
+ "dimension": {
+  "PrelAggr": {
+   "label": "PrelAggr",
+   "category": {
+    "index": {
+     "SKPI01": 0,
+     "SKPI02": 1,
+     "SKPI03": 2
+    },
+    "label": {
+     "SKPI01": "Konsumentprisindex (KPI)",
+     "SKPI02": "Konsumentprisindex med fast ränta (KPIF)",
+     "SKPI03": "Konsumentprisindex med fast ränta exkl. energi (KPIF-XE)"
+    }
+   }
+  },
+  "ContentsCode": {
+   "label": "ContentsCode",
+   "category": {
+    "index": {
+     "000007LR": 0,
+     "000007LS": 1
+    },
+    "label": {
+     "000007LR": "Förändring mot föregående månad, procent",
+     "000007LS": "Förändring mot samma månad föregående år, procent"
+    },
+    "unit": {
+     "000007LR": {
+      "base": "procent",
+      "decimals": 2
+     },
+     "000007LS": {
+      "base": "procent",
+      "decimals": 2
+     }
+    }
+   }
+  },
+  "Tid": {
+   "label": "Tid",
+   "category": {
+    "index": {
+     "2026M09": 0,
+     "2026M10": 1,
+     "2026M11": 2
+    },
+    "label": {
+     "2026M09": "2026M09",
+     "2026M10": "2026M10",
+     "2026M11": "2026M11"
+    }
+   }
+  }
+ },
+ "extension": {
+  "px": {
+   "tableid": "TAB6394",
+   "decimals": 2,
+   "official-statistics": false,
+   "language": "sv"
+  }
+ },
+ "value": [
+  0.87,
+  0.02,
+  0.6,
+  1.15,
+  0.91,
+  1.89,
+  0.87,
+  0.02,
+  0.55,
+  1.48,
+  1.13,
+  1.94,
+  0.14,
+  -0.15,
+  -0.48,
+  0.53,
+  0.11,
+  0.24
+ ]
+}

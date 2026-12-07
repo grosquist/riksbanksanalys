@@ -1,0 +1,83 @@
+{
+ "version": "2.0",
+ "class": "dataset",
+ "label": "KPIF-XE",
+ "source": "SCB",
+ "updated": "2026-11-12T07:00:00Z",
+ "id": [
+  "ContentsCode",
+  "Tid"
+ ],
+ "size": [
+  3,
+  2
+ ],
+ "role": {
+  "time": [
+   "Tid"
+  ],
+  "metric": [
+   "ContentsCode"
+  ]
+ },
+ "dimension": {
+  "ContentsCode": {
+   "label": "ContentsCode",
+   "category": {
+    "index": {
+     "000007ZW": 0,
+     "000007ZX": 1,
+     "000007ZV": 2
+    },
+    "label": {
+     "000007ZW": "KPIF exkl. energi, index, 2020=100",
+     "000007ZX": "KPIF exkl. energi, månadsförändring, 2020=100",
+     "000007ZV": "KPIF exkl. energi, 12-månadsförändring, 2020=100"
+    },
+    "unit": {
+     "000007ZW": {
+      "base": "index",
+      "decimals": 2
+     },
+     "000007ZX": {
+      "base": "procent",
+      "decimals": 1
+     },
+     "000007ZV": {
+      "base": "procent",
+      "decimals": 1
+     }
+    }
+   }
+  },
+  "Tid": {
+   "label": "Tid",
+   "category": {
+    "index": {
+     "2026M09": 0,
+     "2026M10": 1
+    },
+    "label": {
+     "2026M09": "2026M09",
+     "2026M10": "2026M10"
+    }
+   }
+  }
+ },
+ "extension": {
+  "px": {
+   "tableid": "TAB6593",
+   "decimals": 1,
+   "official-statistics": true,
+   "language": "sv"
+  }
+ },
+ "value": [
+  123.14,
+  122.96,
+  0.1,
+  -0.1,
+  0.5,
+  0.1
+ ]
+}

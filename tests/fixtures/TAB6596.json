@@ -1,0 +1,101 @@
+{
+ "version": "2.0",
+ "class": "dataset",
+ "label": "Konsumentprisindex (KPI), totalt, 2020=100 efter månad",
+ "source": "SCB",
+ "updated": "2026-11-12T07:00:00Z",
+ "id": [
+  "ContentsCode",
+  "Tid"
+ ],
+ "size": [
+  4,
+  3
+ ],
+ "role": {
+  "time": [
+   "Tid"
+  ],
+  "metric": [
+   "ContentsCode"
+  ]
+ },
+ "dimension": {
+  "ContentsCode": {
+   "label": "ContentsCode",
+   "category": {
+    "index": {
+     "00000808": 0,
+     "00000807": 1,
+     "00000804": 2,
+     "00000806": 3
+    },
+    "label": {
+     "00000808": "KPI, fastställda tal",
+     "00000807": "KPI, skuggindex",
+     "00000804": "Årsförändring",
+     "00000806": "Månadsförändring"
+    },
+    "unit": {
+     "00000808": {
+      "base": "index",
+      "decimals": 2
+     },
+     "00000807": {
+      "base": "index",
+      "decimals": 2
+     },
+     "00000804": {
+      "base": "index",
+      "decimals": 1
+     },
+     "00000806": {
+      "base": "index",
+      "decimals": 1
+     }
+    }
+   }
+  },
+  "Tid": {
+   "label": "Tid",
+   "category": {
+    "index": {
+     "1980M01": 0,
+     "2026M09": 1,
+     "2026M10": 2
+    },
+    "label": {
+     "1980M01": "1980M01",
+     "2026M09": "2026M09",
+     "2026M10": "2026M10"
+    }
+   }
+  }
+ },
+ "extension": {
+  "px": {
+   "tableid": "TAB6596",
+   "decimals": 1,
+   "official-statistics": true,
+   "language": "sv"
+  }
+ },
+ "value": [
+  31.6,
+  125.94,
+  125.97,
+  31.6,
+  125.94,
+  125.97,
+  null,
+  1.1,
+  0.9,
+  null,
+  0.9,
+  0.0
+ ],
+ "status": {
+  "6": "..",
+  "9": ".."
+ }
+}

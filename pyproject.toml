@@ -1,0 +1,20 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "riksbanksanalys"
+version = "0.1.0"
+description = "Analys och prognos av Riksbankens penningpolitiska beslut"
+requires-python = ">=3.10"
+dependencies = ["openpyxl>=3.1,<4"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10"]
+
+[project.scripts]
+riksbank-prognoser = "riksbanksanalys.riksbank_forecasts:main"
+scb-inflation = "riksbanksanalys.inflation:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/riksbanksanalys"]
