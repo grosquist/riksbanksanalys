@@ -7,7 +7,12 @@ name = "riksbanksanalys"
 version = "0.1.0"
 description = "Analys och prognos av Riksbankens penningpolitiska beslut"
 requires-python = ">=3.10"
-dependencies = ["openpyxl>=3.1,<4"]
+dependencies = [
+    "openpyxl>=3.1,<4",
+    "numpy>=1.26",
+    "pandas>=2.1",
+    "scipy>=1.11",
+]
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<10"]
@@ -15,6 +20,8 @@ dev = ["pytest>=8,<10"]
 [project.scripts]
 riksbank-prognoser = "riksbanksanalys.riksbank_forecasts:main"
 scb-inflation = "riksbanksanalys.inflation:main"
+riksbank-beslut = "riksbanksanalys.decisions:main"
+beslutsmodell = "riksbanksanalys.model:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/riksbanksanalys"]
