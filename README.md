@@ -56,3 +56,23 @@ Kända begränsningar: SCB:s API ger bara dagens version av den ordinarie serien
 vintage-historiken börjar vid första hämtningen. Snabb-KPI finns från 2024M08 (månads-
 och årstakt, inga indexnivåer). SCB:s publiceringskalender hämtas inte än.
 
+
+## Penningpolitiska protokoll
+
+`riksbank-protokoll` (eller `python -m riksbanksanalys.protocols`) hämtar alla penningpolitiska protokoll från 2010 och framåt:
+
+- 2010–2016 från Riksbankens webbarkiv (`archive.riksbank.se`), där äldre protokoll heter *Penningpolitiskt protokoll från direktionens sammanträde*.
+- 2017– från listan på riksbank.se (*Dagordningar och protokoll → Penningpolitiska protokoll*), inklusive extrainsatta möten.
+
+```bash
+uv run riksbank-protokoll --out data/protokoll
+```
+
+Filer i `data/protokoll/`:
+
+- `pdf/<id>.pdf` och `text/<id>.txt`: originalet och utvunnen text, där `id` är mötesdatum (t.ex. `2020-03-12`).
+- `meetings.csv`: en rad per möte med mötesdatum, publiceringsdatum, titel, om mötet var extrainsatt, antal sidor och antal inlägg.
+- `statements.csv`: en rad per inlägg med möte, ordning, paragraf (§), talare och text. Ett inlägg börjar där en mening inleds med titel och namn ("Vice riksbankschef Per Jansson inledde ...") och slutar vid nästa. Text före första inlägget (närvarolista, §1 om den ekonomiska utvecklingen) har tom talare.
+- `speakers.csv`: inlägg och ord per talare och år, för att kontrollera uppdelningen. `known_member = False` visar namn som inte finns i listan över direktionsledamöter i koden.
+
+PDF:er som redan finns hämtas inte igen. riksbank.se nås inte från alla nätverk (t.ex. molnmiljöer), så kör hämtningen lokalt.
