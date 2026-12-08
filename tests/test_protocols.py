@@ -27,14 +27,20 @@ Direktionen beslutade att lämna reporäntan oförändrad.
 def test_split_statements():
     st = split_statements(clean_text(PROTOKOLL), "2010-02-10", "2010-02-10")
     speakers = [s.speaker for s in st]
-    assert speakers == ["", "Per Jansson", "Kerstin af Jochnick", "Lars E.O. Svensson", "Barbro Wickman-Parak"]
-    assert st[1].section == "2"
-    assert "penningpolitiska bedömningen" in st[1].text
-    assert "Han ansåg" in st[1].text
+    assert speakers == ["", "", "Per Jansson", "Kerstin af Jochnick", "Lars E.O. Svensson",
+                        "Barbro Wickman-Parak", ""]
+    assert [s.section for s in st] == ["", "1", "2", "2", "2", "2", "3"]
+    assert st[2].section_title == "Penningpolitisk diskussion"
+    assert "penningpolitiska bedömningen" in st[2].text
+    assert "Han ansåg" in st[2].text
     # omnämnande med liten bokstav startar inget nytt inlägg
-    assert "riksbankschef Per Jansson. Hon påpekade" in st[2].text
-    assert st[2].speaker_title == "Förste vice riksbankschef"
-    assert "Direktionen beslutade" in st[4].text  # beslutsparagrafen hamnar i sista inlägget
+    assert "riksbankschef Per Jansson. Hon påpekade" in st[3].text
+    assert st[3].speaker_title == "Förste vice riksbankschef"
+    # beslutsparagrafen blir ett eget stycke utan talare, inte en del av sista inlägget
+    assert "Direktionen beslutade" not in st[5].text
+    assert st[6].section_title == "Penningpolitiskt beslut" and "Direktionen beslutade" in st[6].text
+    # "(§ 1-2)" i närvarolistan är ingen paragrafrubrik
+    assert st[0].section == ""
 
 
 def test_dates():
@@ -73,3 +79,39 @@ def test_parse_archive():
     pdf, pub = parse_archive_meeting(mpage, pages[0][0])
     assert pdf == "https://archive.riksbank.se/Documents/Protokoll/Penningpolitiskt/2016/pro_penningpolitiskt_160906_sve.pdf"
     assert pub == "2016-09-21"
+
+
+def test_split_statements_later_formats():
+    text = """NÄRVARANDE: Erik Thedéen, ordförande
+Vice riksbankschef Per Jansson
+§3a. Den ekonomiska utvecklingen
+Joel Birging inledde.
+§3b. Det ekonomiska läget och penningpolitiken
+Förste vice riksbankschef Anna Breman
+Jag står bakom förslaget.
+Vice riksbankschef Martin Flodén:
+Inflationen är nära målet.
+Även vice riksbankschef Barbro Wickman-Parak ville kommentera detta.
+Förste vice Riksbankschef Svante Öberg stödde bilden.
+"""
+    st = split_statements(clean_text(text))
+    named = [(s.speaker, s.section) for s in st if s.speaker]
+    assert named == [("Anna Breman", "3b"), ("Martin Flodén", "3b"),
+                     ("Barbro Wickman-Parak", "3b"), ("Svante Öberg", "3b")]
+    assert "Jag står bakom" in next(s.text for s in st if s.speaker == "Anna Breman")
+
+
+def test_new_site_list_without_pdf_suffix():
+    page = """<a href="/globalassets/media/dagordningar--protokoll/protokoll/penningpolitiskt/svenska/2018/protokoll-fran-det-penningpolitiska-motet-13-februari-2018/">
+    <span>2018-02-23</span><span>Protokoll från det penningpolitiska mötet 13 februari 2018</span> pdf 470 kB</a>"""
+    ps = parse_new_site_list(page)
+    assert len(ps) == 1
+    assert ps[0].title == "Protokoll från det penningpolitiska mötet 13 februari 2018"
+    assert date_from_filename(ps[0].pdf_url) == "2018-02-13"
+
+
+def test_date_from_title_no_year():
+    from riksbanksanalys.protocols import date_from_title_no_year
+    url = "https://archive.riksbank.se/Documents/Protokoll/Penningpolitiskt/2013/pro_penningpolitiskt_130429_sve.pdf"
+    assert date_from_title_no_year("Protokoll från det penningpolitiska mötet 16 april", url) == "2013-04-16"
+    assert date_from_title_no_year("mötet 16 april 2013", url) == ""

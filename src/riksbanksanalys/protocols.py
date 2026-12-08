@@ -27,7 +27,9 @@ import csv
 import datetime as dt
 import html
 import io
+import os
 import re
+import shutil
 import sys
 import time
 import urllib.error
@@ -68,26 +70,37 @@ BOARD_MEMBERS = {
     "Per Jansson": ["Per Jansson"],
     "Cecilia Skingsley": ["Cecilia Skingsley"],
     "Martin Flodén": ["Martin Flodén", "Martin Floden"],
-    "Henry Ohlsson": ["Henry Ohlsson"],
+    "Henry Ohlsson": ["Henry Ohlsson", "Henry Ohls"],  # "Ohls son" i en PDF från 2017
     "Anna Breman": ["Anna Breman"],
     "Erik Thedéen": ["Erik Thedéen", "Erik Thedeen"],
     "Aino Bunge": ["Aino Bunge"],
     "Anna Seim": ["Anna Seim"],
+    "Göran Hjelm": ["Göran Hjelm"],
 }
 _ALIAS = {re.sub(r"\s+", " ", a).lower(): canon for canon, al in BOARD_MEMBERS.items() for a in al}
 
-TITLE_RE = r"(Förste vice riksbankschef(?:en)?|Vice riksbankschef(?:en)?|Riksbankschef(?:en)?|Ledamot(?:en)?)"
+# 2010-2011 skrivs ibland "Vice Riksbankschef" med stort R.
+TITLE_RE = r"([Ff]örste vice [Rr]iksbankschef(?:en)?|[Vv]ice [Rr]iksbankschef(?:en)?|[Rr]iksbankschef(?:en)?|[Ll]edamot(?:en)?)"
 _NAME_TOKEN = r"[A-ZÅÄÖÉÜ][a-zåäöéüA-ZÅÄÖ]+(?:-\s?[A-ZÅÄÖ][a-zåäöéü]+)?"
 NAME_RE = (
     rf"{_NAME_TOKEN}"
     r"(?:\s+(?:[A-ZÅÄÖ]\.\s?(?:[A-ZÅÄÖ]\.)?|af|von|de))?"
     rf"\s+{_NAME_TOKEN}"
 )
-# Ett nytt inlägg: titel med stor bokstav + namn + gement ord (verb), t.ex. "Vice riksbankschef
-# Per Jansson inledde". Mitt i en mening skrivs titeln med liten bokstav, och i närvarolistor
-# följs namnet inte av ett verb, så båda faller bort.
-TURN_RE = re.compile(rf"\b{TITLE_RE}\s+({NAME_RE})(?=\s*,?\s+[a-zåäö])")
-SECTION_RE = re.compile(r"§\s?(\d{1,2})\b")
+# Ett nytt inlägg börjar med titel (stor bokstav, eller efter "Även") + namn, följt av
+#   * ett gement ord (verb):  "Vice riksbankschef Per Jansson inledde ..."   (2010-2017)
+#   * kolon:                  "Vice riksbankschef Martin Flodén:"            (2018-2023)
+#   * radslut (rubrikrad):    "Vice riksbankschef Aino Bunge" + ny rad       (2024-), se _mark_headings
+# Mitt i en mening skrivs titeln med liten bokstav, och i närvarolistor följs namnet inte av
+# ett verb eller kolon, så båda faller bort.
+TURN_RE = re.compile(
+    rf"(?:\bÄven\s+|\b(?=[A-ZÅÄÖ])){TITLE_RE}\s+({NAME_RE})(?=\s*:|\s*,?\s+[a-zåäö])"
+)
+HEADING_RE = re.compile(rf"^(?=[A-ZÅÄÖ]){TITLE_RE}\s+({NAME_RE})\s*$", re.M)
+# Paragrafrubrik på egen rad, t.ex. "§ 3. Penningpolitisk diskussion", "§3b Det ekonomiska läget".
+# Hänvisningar mitt i text ("(§1–3a)") räknas inte.
+SECTION_LINE_RE = re.compile(r"^§\s?(\d{1,2}[a-z]?)(?![\w])\.?\s*(.*)$", re.M)
+_SEC = "\x01"
 
 
 # --------------------------------------------------------------------------- HTTP
@@ -148,13 +161,15 @@ def parse_new_site_list(page: str, base: str = NEW_LIST) -> list[Protocol]:
     found = []
     for url, text in _links(page, base):
         low = url.lower()
-        if not low.endswith(".pdf") or "/protokoll/penningpolitiskt/" not in low:
+        # De flesta slutar på .pdf, men några (t.ex. februari 2018) är en katalog-URL som ger en PDF.
+        if "/protokoll/penningpolitiskt/" not in low or not (low.endswith(".pdf") or "/svenska/" in low):
             continue
         if "/engelska/" in low or "/english/" in low:
             continue
         # Länktexten innehåller ofta datum + titel + filstorlek; titeln börjar med "Protokoll"/"Penningpolitiskt".
         m = re.search(r"((?:Protokoll|Penningpolitiskt protokoll)\b.*?)(?:\s+\(?\d+[,.]\d+\s*[kM]B\)?|$)", text)
         title = m.group(1).strip() if m else text
+        title = re.sub(r"\s+pdf\b.*$", "", title, flags=re.I).strip()
         pub = re.search(r"(\d{4}-\d{2}-\d{2})", text)
         found.append(Protocol(title=title, pdf_url=url, source="riksbank.se",
                               page_url=base, published=pub.group(1) if pub else ""))
@@ -238,6 +253,22 @@ def discover_archive(years: list[int], sleep: float = 1.0) -> list[Protocol]:
 
 # --------------------------------------------------------------------------- Datum och id
 
+def _filename(url: str) -> str:
+    return url.rstrip("/").rsplit("/", 1)[-1]
+
+
+def date_from_title_no_year(title: str, url: str) -> str:
+    """"Protokoll från det penningpolitiska mötet 16 april" (2013): året tas ur URL:en."""
+    m = re.search(r"(\d{1,2})\s+(" + "|".join(MONTHS) + r")\b(?!\s+\d{4})", title, re.I)
+    y = re.search(r"/(20\d\d)\d?/", url)
+    if m and y:
+        try:
+            return dt.date(int(y.group(1)), MONTHS[m.group(2).lower()], int(m.group(1))).isoformat()
+        except ValueError:
+            return ""
+    return ""
+
+
 def date_from_title(title: str) -> str:
     m = re.search(r"(\d{1,2})\s+(" + "|".join(MONTHS) + r")\s+(\d{4})", title, re.I)
     if m:
@@ -246,7 +277,7 @@ def date_from_title(title: str) -> str:
 
 
 def date_from_filename(url: str) -> str:
-    name = url.rsplit("/", 1)[-1]
+    name = _filename(url)
     m = re.search(r"_(\d{2})(\d{2})(\d{2})_", name)
     if m:
         try:
@@ -269,7 +300,7 @@ def assign_ids(protos: list[Protocol]) -> None:
     protos.sort(key=lambda p: (p.meeting_date or "9999", p.pdf_url))
     counts: Counter[str] = Counter()
     for p in protos:
-        base = p.meeting_date or "okant-" + re.sub(r"\W+", "-", p.pdf_url.rsplit("/", 1)[-1])[:40]
+        base = p.meeting_date or "okant-" + re.sub(r"\W+", "-", _filename(p.pdf_url))[:40]
         counts[base] += 1
         p.id = base if counts[base] == 1 else f"{base}_{counts[base]}"
 
@@ -292,7 +323,7 @@ def clean_text(raw: str) -> str:
         if not s or s == "\f":
             lines.append("")
             continue
-        if re.fullmatch(r"(Sida\s*)?\d{1,3}(\s*\(\d{1,3}\))?|\[\d{1,3}\]", s):
+        if re.fullmatch(r"(Sida\s*)?\d{1,3}(\s*\(\d{1,3}\))?|(\d{1,3}\s*)?\[\d{1,3}\]", s):
             continue
         if re.fullmatch(r"(PENNINGPOLITISKT PROTOKOLL|SVERIGES RIKSBANK)[\s\dA-ZÅÄÖ\-:]*", s):
             continue
@@ -321,6 +352,7 @@ class Statement:
     meeting_date: str
     order: int
     section: str
+    section_title: str
     speaker: str
     speaker_title: str
     n_words: int
@@ -331,35 +363,59 @@ def split_statements(text: str, meeting_id: str = "", meeting_date: str = "") ->
     """Delar upp protokollet i inlägg.
 
     Ett inlägg börjar när en mening inleds med titel + namn ("Vice riksbankschef Per Jansson
-    inledde ...") och pågår tills nästa sådant. Text före första inlägget får talare "".
-    Paragrafnummer (§) är det senaste som syns före inlägget.
+    inledde ...", "Vice riksbankschef Martin Flodén:" eller en rubrikrad med bara titel + namn)
+    och pågår till nästa inlägg eller nästa paragrafrubrik (§). Text utan talare (inledning,
+    föredragningar, beslut) får talare "". section/section_title är paragrafen inlägget står i.
     """
-    flat = _flat(text)
-    sections = [(m.start(), m.group(1)) for m in SECTION_RE.finditer(flat)]
+    marked = SECTION_LINE_RE.sub(lambda m: _SEC + m.group(0), _mark_headings(text))
+    flat = _flat(marked)
+    titles = [(m.group(1), m.group(2).strip()) for m in SECTION_LINE_RE.finditer(text)]
+    sec_pos = [i for i, ch in enumerate(flat) if ch == _SEC]
+    sections = list(zip(sec_pos, titles))
 
-    def section_at(pos: int) -> str:
-        cur = ""
-        for start, num in sections:
+    def section_at(pos: int) -> tuple[str, str]:
+        cur = ("", "")
+        for start, sec in sections:
             if start > pos:
                 break
-            cur = num
+            cur = sec
         return cur
 
-    starts = []
-    for m in TURN_RE.finditer(flat):
-        name = canonical_name(m.group(2))
-        starts.append((m.start(), name, m.group(1)))
+    bounds = [(0, "", "")] + [(start, "", "") for start in sec_pos]
+    bounds += [(m.start(), canonical_name(m.group(2)), m.group(1)) for m in TURN_RE.finditer(flat)]
+    bounds.sort(key=lambda b: b[0])
 
     out: list[Statement] = []
-    bounds = [(0, "", "")] + starts
     for i, (pos, name, title) in enumerate(bounds):
         end = bounds[i + 1][0] if i + 1 < len(bounds) else len(flat)
-        chunk = flat[pos:end].strip()
+        chunk = flat[pos:end].replace(_SEC, "").strip()
         if not chunk:
             continue
-        out.append(Statement(meeting_id, meeting_date, len(out), section_at(pos), name,
+        num, sec_title = section_at(pos)
+        if not name and SECTION_LINE_RE.fullmatch(chunk) and chunk.endswith(sec_title):
+            continue  # bara rubriken, inlägget börjar direkt efter
+        out.append(Statement(meeting_id, meeting_date, len(out), num, sec_title, name,
                              _title_norm(title), len(chunk.split()), chunk))
     return out
+
+
+def _mark_headings(text: str) -> str:
+    """Lägger till kolon efter talarrubriker på egen rad (formatet från 2024).
+
+    Gäller bara efter första §, så att närvarolistan inte räknas, och bara när nästa
+    icke-tomma rad är löptext (stor bokstav, inte en ny titel eller §).
+    """
+    first = SECTION_LINE_RE.search(text)
+    if not first:
+        return text
+    lines = text[first.start():].split("\n")
+    for i, line in enumerate(lines):
+        if not HEADING_RE.fullmatch(line.strip()):
+            continue
+        nxt = next((ln.strip() for ln in lines[i + 1:] if ln.strip()), "")
+        if nxt[:1].isupper() and not nxt.startswith("§") and not re.match(TITLE_RE, nxt):
+            lines[i] = line.rstrip() + ":"
+    return text[:first.start()] + "\n".join(lines)
 
 
 def _title_norm(t: str) -> str:
@@ -376,6 +432,12 @@ def _title_norm(t: str) -> str:
 
 
 # --------------------------------------------------------------------------- Huvudflöde
+
+def _cache_path(pdf_dir: Path, url: str) -> Path:
+    """Nedladdningen sparas under sitt ursprungliga filnamn så att en ny körning inte hämtar om den."""
+    name = re.sub(r"[^\w.\-]", "_", _filename(url))
+    return pdf_dir / "_original" / (name if name.lower().endswith(".pdf") else name + ".pdf")
+
 
 def _write_csv(path: Path, rows: list[dict], fields: list[str]) -> None:
     with path.open("w", newline="", encoding="utf-8") as f:
@@ -397,16 +459,19 @@ def run(outdir: Path, start_year: int, end_year: int, sleep: float) -> int:
     # Samma PDF kan dyka upp i båda källorna.
     uniq: dict[str, Protocol] = {}
     for p in protos:
-        uniq.setdefault(p.pdf_url.rsplit("/", 1)[-1].lower(), p)
+        uniq.setdefault(_filename(p.pdf_url).lower().removesuffix(".pdf"), p)
     protos = list(uniq.values())
     print(f"Hittade {len(protos)} protokoll", file=sys.stderr)
 
     texts: dict[str, str] = {}
     for p in protos:
         p.extra = bool(re.search(r"extra", p.title + p.pdf_url, re.I))
-        p.meeting_date = date_from_title(p.title) or date_from_filename(p.pdf_url)
-        cache = pdf_dir / ("_" + re.sub(r"[^\w.\-]", "_", p.pdf_url.rsplit("/", 1)[-1]))
+        # Filnamnens datum är ibland publiceringsdagen (t.ex. 2013), så titeln går först.
+        p.meeting_date = (date_from_title(p.title) or date_from_title_no_year(p.title, p.pdf_url)
+                          or date_from_filename(p.pdf_url))
+        cache = _cache_path(pdf_dir, p.pdf_url)
         if not cache.exists():
+            cache.parent.mkdir(exist_ok=True)
             try:
                 cache.write_bytes(_get(p.pdf_url))
             except Exception as e:  # noqa: BLE001
@@ -431,12 +496,14 @@ def run(outdir: Path, start_year: int, end_year: int, sleep: float) -> int:
     for p in protos:
         if p.pdf_url not in texts:
             continue
-        cache = pdf_dir / ("_" + re.sub(r"[^\w.\-]", "_", p.pdf_url.rsplit("/", 1)[-1]))
+        # pdf/<id>.pdf är en hårdlänk till originalet (ingen extra diskåtgång).
+        cache = _cache_path(pdf_dir, p.pdf_url)
         target = pdf_dir / f"{p.id}.pdf"
-        if not target.exists():
-            cache.rename(target)
-        elif cache.exists():
-            cache.unlink()
+        target.unlink(missing_ok=True)
+        try:
+            os.link(cache, target)
+        except OSError:
+            shutil.copyfile(cache, target)
         text = texts[p.pdf_url]
         p.n_chars = len(text)
         (txt_dir / f"{p.id}.txt").write_text(text, encoding="utf-8")
@@ -448,7 +515,7 @@ def run(outdir: Path, start_year: int, end_year: int, sleep: float) -> int:
                ["id", "meeting_date", "published", "title", "extra", "source", "n_pages", "n_chars",
                 "n_statements", "pdf_url", "page_url", "notes"])
     _write_csv(outdir / "statements.csv", [asdict(s) for s in statements],
-               ["meeting_id", "meeting_date", "order", "section", "speaker", "speaker_title", "n_words", "text"])
+               ["meeting_id", "meeting_date", "order", "section", "section_title", "speaker", "speaker_title", "n_words", "text"])
 
     agg: dict[tuple[str, str], list[int]] = defaultdict(lambda: [0, 0, 0])
     met: dict[tuple[str, str], set] = defaultdict(set)
