@@ -56,3 +56,23 @@ Kända begränsningar: SCB:s API ger bara dagens version av den ordinarie serien
 vintage-historiken börjar vid första hämtningen. Snabb-KPI finns från 2024M08 (månads-
 och årstakt, inga indexnivåer). SCB:s publiceringskalender hämtas inte än.
 
+
+## Penningpolitiska protokoll
+
+`riksbank-protokoll` (eller `python -m riksbanksanalys.protocols`) hämtar alla penningpolitiska protokoll från 2010 och framåt:
+
+- 2010–2016 från Riksbankens webbarkiv (`archive.riksbank.se`), där äldre protokoll heter *Penningpolitiskt protokoll från direktionens sammanträde*.
+- 2017– från listan på riksbank.se (*Dagordningar och protokoll → Penningpolitiska protokoll*), inklusive extrainsatta möten.
+
+```bash
+uv run riksbank-protokoll --out data/protokoll
+```
+
+Filer i `data/protokoll/`:
+
+- `pdf/<id>.pdf` och `text/<id>.txt`: originalet och utvunnen text, där `id` är mötesdatum (t.ex. `2020-03-12`). Nedladdningarna ligger kvar under sina ursprungliga namn i `pdf/_original/`.
+- `meetings.csv`: en rad per möte med mötesdatum, publiceringsdatum, titel, om mötet var extrainsatt, antal sidor och antal inlägg.
+- `statements.csv`: en rad per inlägg med möte, ordning, paragraf (`section`, t.ex. `3b`), paragrafrubrik (`section_title`), talare och text. Ett inlägg börjar där en mening inleds med titel och namn och slutar vid nästa inlägg eller nästa paragrafrubrik. Protokollen har tre format: "Vice riksbankschef Per Jansson inledde ..." (2010–2017), "Vice riksbankschef Martin Flodén:" (2018–2023) och en rubrikrad med bara titel och namn (2024–). Text utan talare (närvarolista, föredragningar, beslutsparagrafen) har tom talare. Paragrafnumreringen skiftar mellan åren, så filtrera på `section_title` (t.ex. "Det ekonomiska läget och penningpolitiken", "Diskussion", "Penningpolitiskt beslut") snarare än på numret. Extrainsatta möten 2016 och 2020 har inga enskilda inlägg.
+- `speakers.csv`: inlägg och ord per talare och år, för att kontrollera uppdelningen. `known_member = False` visar namn som inte finns i listan över direktionsledamöter i koden.
+
+PDF:er som redan finns hämtas inte igen. riksbank.se nås inte från alla nätverk (t.ex. molnmiljöer), så kör hämtningen lokalt.
