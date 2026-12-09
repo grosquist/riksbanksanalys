@@ -6,3 +6,6 @@ __pycache__/
 .env
 .DS_Store
 _to_delete/
+
+# Nedladdade dokument (t.ex. protokoll) ska aldrig in i git
+*.pdf
