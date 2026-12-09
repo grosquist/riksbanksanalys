@@ -106,3 +106,5 @@ uv run beslutsmodell
 ```
 
 Resultat på 91 beslut 2012–2026 (log score, lägre är bättre): räntebanan 0,525 → räntebana + ton 0,500; räntebana + marknad 0,471 → räntebana + marknad + ton 0,460. Tonen höjer andelen rätt förutsagda ränteändringar från 59 % till 72 %, men ger några fler falsklarm, och förbättringen är inte statistiskt säker (t ≈ 0,6–1,2). Sammansättning, reservationer och syn på utbudschocker tillför inget.
+
+Stora KPIF-överraskningar (`surprise_big` i `features.py`): bara den del av överraskningen mot Riksbankens månadsbana som ligger utanför ±0,3 procentenheter räknas. Räntebana + marknad + ton + stor överraskning ger log score 0,433 (mot 0,460) och träffar alla 15 beslut 2021–2023, bland annat höjningen i april 2022. Utanför 2021–2023 är skillnaden försumbar (0,480 mot 0,484). Med dödzon 0,2 blir resultatet nästan detsamma, med 0,5 sämre. Utvärderingen sparas även separat för 2021–2023 och övriga år (`score_2021_2023.csv`, `score_Utom.csv`).

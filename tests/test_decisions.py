@@ -48,3 +48,11 @@ def test_level_at_interpolates_between_mid_quarters():
     assert level_at(q, pd.Timestamp("2026-08-15")) == pytest.approx(1.0)
     assert level_at(q, pd.Timestamp("2026-11-15")) == pytest.approx(2.0)
     assert 1.0 < level_at(q, pd.Timestamp("2026-10-01")) < 2.0
+
+
+def test_surprise_big_has_dead_zone():
+    import numpy as np
+    from riksbanksanalys.features import SURPRISE_THRESHOLD
+    s = pd.Series([0.1, -0.2, 0.5, -0.8])
+    big = np.sign(s) * (s.abs() - SURPRISE_THRESHOLD).clip(lower=0.0)
+    assert list(big.round(2)) == [0.0, 0.0, 0.2, -0.5]

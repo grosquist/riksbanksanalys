@@ -44,6 +44,10 @@ MODELS = {
     "Räntebana + ton": ["path_signal", "tone_prev"],
     "Bas + ton": ["path_signal", "surprise", "revision", "tone_prev"],
     "Räntebana + marknad + ton": ["path_signal", "mkt_signal", "tone_prev"],
+    # Bara tydliga KPIF-överraskningar (över ±0,3 pe) räknas, se features.surprise_big
+    "Räntebana + stor överraskning": ["path_signal", "surprise_big"],
+    "Räntebana + marknad + ton + stor överraskning": ["path_signal", "mkt_signal", "tone_prev",
+                                                      "surprise_big"],
 }
 MAIN_MODEL = "Bas: räntebana + inflation"
 
@@ -212,9 +216,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     bt = backtest(F, l2=a.l2)
     bt.to_csv(a.out / "backtest.csv")
     pd.set_option("display.width", 200)
+    shock = (bt.index >= "2021-01-01") & (bt.index < "2024-01-01")
     for label, mask in [("Hela testperioden", None),
                         ("2012–2019", bt.index < "2020-01-01"),
-                        ("2020–", bt.index >= "2020-01-01")]:
+                        ("2020–", bt.index >= "2020-01-01"),
+                        ("2021–2023 inflationschocken", shock),
+                        ("Utom 2021–2023", ~shock)]:
         s = score(bt, mask)
         s.to_csv(a.out / f"score_{label.split()[0].replace('–', '_')}.csv")
         print(f"\n== {label} ==\n{s.round(3).to_string()}")

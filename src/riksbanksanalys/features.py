@@ -19,6 +19,8 @@ surp_kpif       KPIF-överraskning: medel av (utfall − P:s prognos) för de m�
                 blivit kända sedan P.
 surp_xe         Samma för KPIF exkl. energi (saknas före 2009:1; ersätts då av surp_kpif).
 surprise        Viktad överraskning, 2/3 KPIF-XE + 1/3 KPIF (godkänt: extra vikt på XE).
+surprise_big    Stor överraskning: surprise med en dödzon på ±SURPRISE_THRESHOLD
+                (sign(s)·max(|s|−0,3; 0)), så att bara tydliga avvikelser från banan räknas.
 n_new           Antal nya utfallsmånader sedan P.
 rev_kpif/rev_xe Föregående omgångs revidering: P:s prognos minus P−1:s prognos för samma
                 målmånader, 6–18 månader efter P:s första prognosmånad.
@@ -44,6 +46,7 @@ RATE, MARKET, KPIF, XE = "SEQRATENAYNA", "SEDMENAYNA", "SEMCPIFNAYNA", "SEMCPIFF
 RELEASE_DAY = 14
 XE_WEIGHT = 2 / 3
 SIGNAL_DAYS = 45
+SURPRISE_THRESHOLD = 0.3
 
 
 @dataclass
@@ -193,6 +196,8 @@ def core_features(inp: Inputs, days: pd.Series | None = None, *,
     X["surp_xe"] = X.surp_xe.fillna(X.surp_kpif)
     X["rev_xe"] = X.rev_xe.fillna(X.rev_kpif)
     X["surprise"] = XE_WEIGHT * X.surp_xe + (1 - XE_WEIGHT) * X.surp_kpif
+    s = X.surprise.fillna(0.0)
+    X["surprise_big"] = np.sign(s) * (s.abs() - SURPRISE_THRESHOLD).clip(lower=0.0)
     X["revision"] = XE_WEIGHT * X.rev_xe + (1 - XE_WEIGHT) * X.rev_kpif
     return X.set_index("date")
 
