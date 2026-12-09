@@ -22,7 +22,8 @@ pr = pd.read_csv(PF+'beslutsmodell/data/policy_rate_changes.csv')
 pr = pr[pr.date >= '2014-01-01'].rename(columns={'date':'datum','value':'styrranta'})
 pr.to_csv(out+'policy_rate.csv', index=False)
 
-rows = [dict(matt=m, horisont_man=h, n=n, medelfel=b, rmse=r) for m, L in kpif_raw.HZ.items() for (h, n, b, r) in L]
+ex = {(m, h): (n, b, r) for m, L in kpif_raw.HZ_EX.items() for (h, n, b, r) in L}
+rows = [dict(matt=m, horisont_man=h, n=n, medelfel=b, rmse=r, n_utom=ex[(m, h)][0], medelfel_utom=ex[(m, h)][1], rmse_utom=ex[(m, h)][2]) for m, L in kpif_raw.HZ.items() for (h, n, b, r) in L]
 pd.DataFrame(rows).to_csv(out+'kpif_horizon.csv', index=False)
 rows = [dict(matt=m, omgang=rd, publicerad=p, prognos_12m=f, utfall=a, fel=round(a-f, 2)) for m, L in kpif_raw.R12.items() for (rd, p, f, a) in L]
 pd.DataFrame(rows).sort_values(['matt','publicerad']).to_csv(out+'kpif_12m.csv', index=False)

@@ -160,7 +160,7 @@
       <option value="KPIF-XE">KPIF exkl. energi</option>
     </select>
   </div>
-  <p class="sec-intro">Prognosfelet växer snabbt med horisonten och är i snitt positivt, det vill säga att utfallet blivit högre än prognosen. Det beror nästan helt på 2021–2023, då inflationen underskattades kraftigt. Åren 2015–2019 överskattades den i stället. Ett år fram är prognosen i praktiken nära 2 % oavsett läge.</p>
+  <p class="sec-intro">Prognosfelet växer snabbt med horisonten och är i snitt positivt, det vill säga att utfallet blivit högre än prognosen. Det beror nästan helt på 2021–2023, då inflationen underskattades kraftigt. Åren 2015–2019 överskattades den i stället. Ett år fram är prognosen i praktiken nära 2 % oavsett läge. Utan åren 2020–2023 är KPIF-prognoserna i stort sett väntevärdesriktiga och felet ett år fram ungefär en femtedel så stort, men KPIF exkl. energi har då i stället överskattats med 0,1–0,3 pe.</p>
   <div class="grid two">
     <div class="card">
       <h3>Prognos tolv månader fram jämfört med utfallet</h3>
@@ -171,7 +171,7 @@
       <h3>Medelfel och RMSE per horisont</h3>
       <div class="legend" data-draw="legend-hz"></div>
       <div class="chart" data-draw="chart-hz" data-source="kpif_horizon" role="img" aria-label="Medelfel och RMSE för inflationsprognoserna per horisont i månader"></div>
-      <p class="small muted" style="margin:var(--cds-gap-xs) 0 0">Fel = utfall − prognos, 2015–2026. Horisont i månader efter senaste kända utfall.</p>
+      <p class="small muted" style="margin:var(--cds-gap-xs) 0 0">Fel = utfall − prognos, 2015–2026. Horisont i månader efter senaste kända utfall. De streckade kurvorna utesluter prognoser vars utfallsmånad ligger januari 2020–december 2023 (pandemin och inflationschocken).</p>
     </div>
   </div>
   <div class="card" style="margin-top: var(--cds-gap-md)">
@@ -513,7 +513,7 @@ dash.draw('chart-12m', (el) => {
     {name: 'Utfall', color: 'var(--color-fg)', dots: true, points: rows.map((r) => ({x: fx(r), y: +r.utfall, r}))},
   ], yFmt: (v) => RB.f0(v), hline: 2, tip: (s, p) => ['PPR ' + p.r.omgang + ' (' + p.r.publicerad + ')', 'Prognos ' + RB.f2(+p.r.prognos_12m) + ' %, utfall ' + RB.f2(+p.r.utfall) + ' %', 'Fel ' + RB.fs2(+p.r.fel) + ' pe']});
 });
-dash.draw('legend-hz', (el) => RB.legend(el, [{name: 'RMSE', color: dash.colors[0]}, {name: 'Medelfel (utfall − prognos)', color: dash.colors[1]}]));
+dash.draw('legend-hz', (el) => RB.legend(el, [{name: 'RMSE', color: dash.colors[0]}, {name: 'Medelfel (utfall − prognos)', color: dash.colors[1]}, {name: 'RMSE utom 2020–2023', color: dash.colors[0], dashed: true}, {name: 'Medelfel utom 2020–2023', color: dash.colors[1], dashed: true}]));
 dash.draw('chart-hz', (el) => {
   const d = dash.data('kpif_horizon'); if (d.status !== 'ok') return RB.placeholder(el, d.status);
   const rows = d.data.filter((r) => r.matt === window.RB_KPIF);
@@ -521,9 +521,11 @@ dash.draw('chart-hz', (el) => {
   RB.lines(el, {series: [
     {name: 'RMSE', color: dash.colors[0], dots: true, points: rows.map((r) => ({x: hx(+r.horisont_man), y: +r.rmse, r}))},
     {name: 'Medelfel', color: dash.colors[1], dots: true, points: rows.map((r) => ({x: hx(+r.horisont_man), y: +r.medelfel, r}))},
-  ], yFmt: (v) => RB.f1(v), zero: true, xDomain: [hx(0), hx(25)], yDomain: [Math.min(0, d3.min(rows, (r) => +r.medelfel)), d3.max(rows, (r) => +r.rmse) * 1.05],
+    {name: 'RMSE utom 2020–2023', color: dash.colors[0], dashed: true, ex: true, points: rows.map((r) => ({x: hx(+r.horisont_man), y: +r.rmse_utom, r}))},
+    {name: 'Medelfel utom 2020–2023', color: dash.colors[1], dashed: true, ex: true, points: rows.map((r) => ({x: hx(+r.horisont_man), y: +r.medelfel_utom, r}))},
+  ], yFmt: (v) => RB.f1(v), zero: true, xDomain: [hx(0), hx(25)], yDomain: [Math.min(0, d3.min(rows, (r) => Math.min(+r.medelfel, +r.medelfel_utom))), d3.max(rows, (r) => +r.rmse) * 1.05],
     xTickFmt: (dt) => RB.f0(Math.round((dt - base) / (864e5 * 30.4))) + ' mån',
-    tip: (s, p) => [RB.f0(+p.r.horisont_man) + ' mån, ' + RB.f0(+p.r.n) + ' prognoser', s.name + ': ' + RB.f2(p.y) + ' pe']});
+    tip: (s, p) => [RB.f0(+p.r.horisont_man) + ' mån, ' + RB.f0(s.ex ? +p.r.n_utom : +p.r.n) + ' prognoser', s.name + ': ' + RB.f2(p.y) + ' pe']});
 });
 dash.draw('legend-mon', (el) => RB.legend(el, [{name: 'Utfall', color: 'var(--color-fg)'}, {name: 'Prognos sep 2026', color: dash.colors[0], dashed: true}, {name: 'Utfall efter rapporten (SCB, snabb-KPI)', color: dash.colors[1]}]));
 dash.draw('chart-mon', (el) => {
