@@ -1,0 +1,583 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="freeform">
+<style>
+.rb { font-family: var(--font-anthropic-sans); color: var(--color-fg); max-width: 1100px; margin: 0 auto; }
+.rb h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: 2.1rem; line-height: 1.15; margin: 0 0 var(--cds-gap-sm); }
+.rb h2 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: 1.5rem; margin: 0 0 var(--cds-gap-xs); }
+.rb h3 { font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+.rb .kicker { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); text-transform: uppercase; letter-spacing: .06em; margin-bottom: var(--cds-gap-xs); }
+.rb .lede { font-size: 1.15rem; line-height: 1.5; max-width: 60em; margin: 0 0 var(--cds-gap-lg); }
+.rb .muted { color: var(--color-fg-muted); }
+.rb .small { font-size: var(--cds-font-size-caption); }
+.rb section { margin: 0 0 calc(var(--cds-gap-xl) * 1.5); }
+.rb .sec-intro { max-width: 60em; line-height: 1.55; margin: 0 0 var(--cds-gap-md); }
+.rb .card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); min-width: 0; }
+.rb .grid { display: grid; gap: var(--cds-gap-md); }
+.rb .tiles { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); margin-bottom: var(--cds-gap-md); }
+.rb .two { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+.rb .tile .label { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.rb .tile .big { font-family: var(--font-anthropic-serif); font-size: 2.3rem; line-height: 1.1; margin: 6px 0 4px; font-variant-numeric: tabular-nums; }
+.rb .tile .sub { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.rb .chart { position: relative; min-height: 300px; }
+.rb .chart.tall { min-height: 380px; }
+.rb .chart.short { min-height: 220px; }
+.rb .chart svg { display: block; width: 100%; overflow: visible; }
+.rb .axis text { fill: var(--cds-text-secondary); font-size: 11px; font-family: var(--font-anthropic-sans); }
+.rb .axis path, .rb .axis line { stroke: var(--cds-chart-axis); }
+.rb .gridline line { stroke: var(--cds-chart-grid); }
+.rb .gridline path { display: none; }
+.rb .tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: 6px; padding: 6px 9px; font-size: 12px; line-height: 1.4; white-space: nowrap; z-index: 5; }
+.rb .tip b { font-weight: var(--cds-font-weight-medium); }
+.rb .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0 0 var(--cds-gap-sm); }
+.rb .legend span { display: inline-flex; align-items: center; gap: 6px; }
+.rb .sw { display: inline-block; width: 18px; height: 3px; border-radius: 2px; }
+.rb .sw.box { width: 10px; height: 10px; border-radius: 2px; }
+.rb .sw.dashed { background: none !important; border-top: 2px dashed; height: 0; }
+.rb table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+.rb th, .rb td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--color-border-line); vertical-align: middle; }
+.rb th { font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.rb td.num, .rb th.num { text-align: right; }
+.rb .tablewrap { overflow-x: auto; }
+.rb .pbar { display: flex; height: 18px; min-width: 160px; border-radius: 4px; overflow: hidden; gap: 2px; }
+.rb .pbar div { height: 100%; font-size: 10px; line-height: 18px; color: #fff; text-align: center; overflow: hidden; }
+.rb tr.best td { font-weight: var(--cds-font-weight-medium); }
+.rb .note { border-left: 3px solid var(--cds-chart-reference); padding: 2px 0 2px 12px; margin: var(--cds-gap-sm) 0; line-height: 1.5; }
+.rb .pill { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; border: 1px solid var(--color-border-line); }
+.rb .row-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--cds-gap-sm); margin-bottom: var(--cds-gap-xs); }
+.rb details { margin-top: var(--cds-gap-lg); }
+.rb details summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
+.rb details li { margin-bottom: 6px; line-height: 1.5; }
+.rb .bad { color: var(--color-bad); } .rb .ok { color: var(--color-ok); }
+.rb .err { color: var(--color-bad); font-size: var(--cds-font-size-caption); padding: var(--cds-pad-md); }
+@media print { .rb .chart { break-inside: avoid; } }
+</style>
+
+<div class="rb">
+
+<header id="top" style="margin-bottom: var(--cds-gap-xl)">
+  <div class="kicker">Riksbanksanalys · inför penningpolitiskt beslut</div>
+  <h1>Riksbanken inför räntebeslutet 16 december 2026</h1>
+  <p class="lede">Beslutsmodellen ger <b><span data-draw="lede-hold" data-source="headline" data-field="p_hold_pct" data-row="0">—</span>&nbsp;%</b> sannolikhet för oförändrad styrränta på <span data-draw="lede-rate" data-source="headline" data-field="rate_now" data-row="0">—</span>&nbsp;% och <b><span data-draw="lede-hike" data-source="headline" data-field="p_hike_pct" data-row="0">—</span>&nbsp;%</b> för en höjning till 2,25&nbsp;%. Septemberrapportens räntebana pekar mot nästa höjning först i början av 2027, medan inflationen sedan dess blivit lägre än Riksbanken räknade med. Den kraftiga uppjusteringen av banan i september talar ändå för att den nya banan i december hamnar något högre.</p>
+</header>
+
+<!-- 1. Nästa beslut -->
+<section id="nasta-beslut">
+  <div class="kicker">1 · Förväntan</div>
+  <h2>Modellens förväntan inför 16 december</h2>
+  <p class="sec-intro muted">Ordnad logit skattad på Riksbankens beslut 2012–2026 och testad utanför sampel. Bästa modellen använder septemberrapportens räntebana, marknadens prissättning i samma rapport, direktionens ton i protokollet från novembermötet och stora KPIF-överraskningar (avvikelser från Riksbankens prognos på mer än ±0,3 pe).</p>
+
+  <div class="grid tiles">
+    <div class="card tile">
+      <div class="label">Styrränta i dag</div>
+      <div class="big"><span data-draw="t-rate" data-source="headline" data-field="rate_now" data-row="0">—</span>&nbsp;%</div>
+      <div class="sub">Höjd 0,25 pe den 4 november, gäller från 11 november</div>
+    </div>
+    <div class="card tile">
+      <div class="label">Oförändrat 2,00 %</div>
+      <div class="big"><span data-draw="t-hold" data-source="headline" data-field="p_hold_pct" data-row="0">—</span>&nbsp;%</div>
+      <div class="sub">Räntebana + marknad + ton + stor KPIF-överraskning</div>
+    </div>
+    <div class="card tile">
+      <div class="label">Höjning till 2,25 %</div>
+      <div class="big"><span data-draw="t-hike" data-source="headline" data-field="p_hike_pct" data-row="0">—</span>&nbsp;%</div>
+      <div class="sub">Sänkning: <span data-draw="t-cut" data-source="headline" data-field="p_cut_pct" data-row="0">—</span>&nbsp;%</div>
+    </div>
+    <div class="card tile">
+      <div class="label">Väntad ränta efter beslutet</div>
+      <div class="big"><span data-draw="t-exp" data-source="headline" data-field="exp_rate" data-row="0">—</span>&nbsp;%</div>
+      <div class="sub">Sannolikhetsvägd, <span data-draw="t-expbp" data-source="headline" data-field="exp_change_bp" data-row="0">—</span>&nbsp;bp över dagens nivå</div>
+    </div>
+  </div>
+
+  <div class="card" id="model-table">
+    <div class="row-head"><h3>Sannolikheter för 16 december i alla modellvarianter</h3>
+      <div class="legend" style="margin:0"><span><i class="sw box" data-draw="sw-cut"></i>Sänkning</span><span><i class="sw box" style="background:var(--cds-chart-muted)"></i>Oförändrat</span><span><i class="sw box" data-draw="sw-hike"></i>Höjning</span></div>
+    </div>
+    <div class="tablewrap">
+      <table data-source="decision_probs" data-row-key="modell">
+        <thead><tr><th data-field="modell">Modell</th><th>Fördelning</th><th class="num" data-field="p_sankning">Sänkning</th><th class="num" data-field="p_oforandrat">Oförändrat</th><th class="num" data-field="p_hojning">Höjning</th><th class="num" data-field="log_score">Log score (lägre bättre)</th><th class="num" data-field="traffsakerhet">Träffsäkerhet</th></tr></thead>
+        <tbody data-draw="probs-body"></tbody>
+      </table>
+    </div>
+    <p class="small muted" style="margin:var(--cds-gap-sm) 0 0">Log score och träffsäkerhet gäller 91 beslut 2012–2026, utanför sampel. Skillnaden mellan de bästa varianterna är inte statistiskt säker. De två modellerna med ton kommer från de senaste körningarna (avrundade sannolikheter). Marknadens signal kommer från septemberrapporten och är alltså tre månader gammal.</p>
+  </div>
+</section>
+
+<!-- 2. Räntebanan -->
+<section id="rantebanan">
+  <div class="kicker">2 · Räntebanan</div>
+  <h2>Riksbankens räntebana, marknaden och modellens justering</h2>
+  <p class="sec-intro">I septemberrapporten (PPR 2026:3) höjde Riksbanken banan kraftigt jämfört med juni: kvartalsmedel <span data-draw="rb-q4" data-source="rate_paths" data-field="styrranta" data-where="omgang=2026:3&amp;kvartal=2026-12">—</span>&nbsp;% i fjärde kvartalet 2026 och <span data-draw="rb-q1" data-source="rate_paths" data-field="styrranta" data-where="omgang=2026:3&amp;kvartal=2027-03">—</span>&nbsp;% i första kvartalet 2027, med en topp kring <span data-draw="rb-peak" data-source="rate_paths" data-field="styrranta" data-where="omgang=2026:3&amp;kvartal=2028-03">—</span>&nbsp;% 2028. Novemberhöjningen ligger alltså i linje med banan, och ett snitt på 2,07&nbsp;% i första kvartalet motsvarar ungefär en höjning i februari eller mars snarare än i december. Marknaden prisade i september in en snabbare uppgång än Riksbanken.</p>
+  <div class="card">
+    <div class="legend" data-draw="legend-path"></div>
+    <div class="chart tall" data-draw="chart-path" data-source="rate_paths market_paths policy_rate path_adj" role="img" aria-label="Styrräntans utfall och Riksbankens räntebanor från juni och september 2026, marknadens förväntan och modellens justerade bana"></div>
+    <p class="small muted" style="margin:var(--cds-gap-xs) 0 0">Räntebanorna är kvartalsmedel, ritade mitt i kvartalet. Styrräntan är dagsvärdet. Den streckade banan är septemberbanan flyttad med modellens väntade revidering för kvartal 2–5 (förenkling: samma flytt på alla horisonter).</p>
+  </div>
+
+  <div class="grid two" style="margin-top: var(--cds-gap-md)">
+    <div class="card" id="revision">
+      <h3>Väntad revidering av räntebanan i decemberrapporten</h3>
+      <p style="margin:0 0 var(--cds-gap-sm); line-height:1.5">Modellen väntar sig att banan för de kommande fem kvartalen höjs med <b><span data-draw="rev-bp" data-source="headline" data-field="rev_bp" data-row="0">—</span>&nbsp;bp</b>. Riksbankens revideringar har stark tröghet: efter en uppjustering följer oftast en till. Inflationsöverraskningen sedan september drar nedåt men har historiskt nästan ingen förklaringskraft för banans revidering.</p>
+      <div class="tablewrap">
+      <table data-source="path_revision" data-row-key="term">
+        <thead><tr><th data-field="term">Faktor</th><th class="num" data-field="koef">Koefficient</th><th class="num" data-field="t">t-värde</th><th class="num" data-field="varde_nu">Värde nu</th><th class="num" data-field="bidrag_pe">Bidrag (pe)</th></tr></thead>
+        <tbody data-draw="rev-body"></tbody>
+      </table>
+      </div>
+      <p class="small muted" style="margin:var(--cds-gap-sm) 0 0">OLS på 98 rapporter 2008–2026. Förklarar ungefär 40 % av variationen; residualens standardavvikelse är 0,24 pe, så ett 80-procentigt intervall går från ungefär −0,20 till +0,43 pe. Riktningen är alltså osäker.</p>
+    </div>
+    <div class="card" id="surprises">
+      <h3>Inflationen jämfört med septemberrapportens prognos</h3>
+      <p style="margin:0 0 var(--cds-gap-sm); line-height:1.5">De tre senaste månaderna har KPIF-XE i snitt avvikit med <span data-draw="sur-xe" data-source="surp_avg" data-field="snitt" data-where="matt=KPIF-XE">—</span>&nbsp;pe från Riksbankens prognos och KPIF med <span data-draw="sur-kpif" data-source="surp_avg" data-field="snitt" data-where="matt=KPIF">—</span>&nbsp;pe. Den sammanvägda avvikelsen ligger strax utanför modellens dödzon på ±0,3 pe. Det är den som drar ned höjningssannolikheten från 45 % i modellen utan överraskningar till 35 %. Små överraskningar har däremot ingen förklaringskraft.</p>
+      <div class="tablewrap">
+      <table data-source="surprises" data-row-key="matt,manad">
+        <thead><tr><th data-field="matt">Mått</th><th data-field="manad">Månad</th><th class="num" data-field="utfall">Utfall</th><th class="num" data-field="prognos">Prognos</th><th class="num" data-field="overraskning">Avvikelse</th><th data-field="kalla">Källa</th></tr></thead>
+        <tbody data-draw="sur-body"></tbody>
+      </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. Historiska räntebanor -->
+<section id="historiska-banor">
+  <div class="kicker">3 · Historik</div>
+  <h2>Räntebanor 2015–2026 mot faktisk styrränta</h2>
+  <p class="sec-intro">Varje tunn linje är en räntebana från en penningpolitisk rapport. Mönstret är tydligt: under minusräntetiden 2015–2019 lovade banorna gång på gång höjningar som sköts upp, och 2021–2022 låg banorna kvar på noll när inflationen redan steg. Sedan 2023 har banorna träffat bättre, men de har fortfarande sällan förutsett vändpunkter.</p>
+  <div class="card">
+    <div class="legend" data-draw="legend-spag"></div>
+    <div class="chart tall" data-draw="chart-spag" data-source="rate_paths policy_rate" role="img" aria-label="Alla Riksbankens räntebanor 2015 till 2026 jämfört med faktisk styrränta"></div>
+  </div>
+</section>
+
+<!-- 4. KPIF -->
+<section id="kpif">
+  <div class="kicker">4 · Inflationsprognoser</div>
+  <div class="row-head">
+    <h2>Riksbankens KPIF-prognoser mot utfall</h2>
+    <select class="dash-select" id="kpif-measure" aria-label="Inflationsmått">
+      <option value="KPIF">KPIF</option>
+      <option value="KPIF-XE">KPIF exkl. energi</option>
+    </select>
+  </div>
+  <p class="sec-intro">Prognosfelet växer snabbt med horisonten och är i snitt positivt, det vill säga att utfallet blivit högre än prognosen. Det beror nästan helt på 2021–2023, då inflationen underskattades kraftigt. Åren 2015–2019 överskattades den i stället. Ett år fram är prognosen i praktiken nära 2 % oavsett läge.</p>
+  <div class="grid two">
+    <div class="card">
+      <h3>Prognos tolv månader fram jämfört med utfallet</h3>
+      <div class="legend" data-draw="legend-12m"></div>
+      <div class="chart" data-draw="chart-12m" data-source="kpif_12m" role="img" aria-label="Riksbankens inflationsprognos tolv månader fram och faktiskt utfall, per rapport"></div>
+    </div>
+    <div class="card">
+      <h3>Medelfel och RMSE per horisont</h3>
+      <div class="legend" data-draw="legend-hz"></div>
+      <div class="chart" data-draw="chart-hz" data-source="kpif_horizon" role="img" aria-label="Medelfel och RMSE för inflationsprognoserna per horisont i månader"></div>
+      <p class="small muted" style="margin:var(--cds-gap-xs) 0 0">Fel = utfall − prognos, 2015–2026. Horisont i månader efter senaste kända utfall.</p>
+    </div>
+  </div>
+  <div class="card" style="margin-top: var(--cds-gap-md)">
+    <h3>Utfall 2019–2026 och septemberrapportens prognos</h3>
+    <div class="legend" data-draw="legend-mon"></div>
+    <div class="chart" data-draw="chart-mon" data-source="kpif_monthly" role="img" aria-label="Månadsutfall för inflationen sedan 2019 och Riksbankens prognos från september 2026"></div>
+  </div>
+</section>
+
+<!-- 5. Modellens träffsäkerhet -->
+<section id="traffsakerhet">
+  <div class="kicker">5 · Utvärdering</div>
+  <h2>Så har modellen träffat sedan 2012</h2>
+  <p class="sec-intro">Staplarna visar modellens sannolikheter inför varje beslut, beräknade bara med information som fanns före beslutet. Punkten ovanför visar vad Riksbanken faktiskt gjorde. Modellen hade rätt i <span data-draw="bt-hit" data-source="bt_sum" data-field="ratt_pct" data-row="0">—</span>&nbsp;% av <span data-draw="bt-n" data-source="bt_sum" data-field="n" data-row="0">—</span> beslut. Under 2021–2023 hade den rätt i alla 15 beslut, bland annat höjningen i april 2022, som den äldre modellen missade. Marknaden strax före beskedet träffar fortfarande bättre totalt, men den finns inte förrän dagen före.</p>
+  <div class="card">
+    <div class="legend"><span><i class="sw box" data-draw="sw-cut2"></i>P(sänkning)</span><span><i class="sw box" style="background:var(--cds-chart-muted)"></i>P(oförändrat)</span><span><i class="sw box" data-draw="sw-hike2"></i>P(höjning)</span><span>● faktiskt beslut</span></div>
+    <div class="chart short" data-draw="chart-bt" data-source="backtest" role="img" aria-label="Modellens sannolikheter inför varje beslut 2012 till 2026 och faktiskt beslut"></div>
+  </div>
+  <div class="card" style="margin-top: var(--cds-gap-md)">
+    <h3>Jämförelse med enkla tumregler</h3>
+    <div class="tablewrap">
+    <table data-source="scores" data-row-key="modell">
+      <thead><tr><th data-field="modell">Modell eller tumregel</th><th class="num" data-field="n">Beslut</th><th class="num" data-field="traffsakerhet">Träffsäkerhet</th><th class="num" data-field="traff_vid_andring">Rätt vid ändring</th><th class="num" data-field="falsklarm">Falsklarm</th><th class="num" data-field="log_score">Log score</th></tr></thead>
+      <tbody data-draw="score-body"></tbody>
+    </table>
+    </div>
+  </div>
+</section>
+
+<!-- 6. Direktionen -->
+<section id="direktionen">
+  <div class="kicker">6 · Direktionen</div>
+  <h2>Direktionens ton i protokollen</h2>
+  <p class="sec-intro">Tonen mäts med ett hök/duva-lexikon på varje mening i protokollen (positivt = hökaktigt). Inför novemberhöjningen var tonen den högsta sedan sommaren 2022, och den lyfter modellens höjningssannolikhet från 25 % till 45 %. Den negativa KPIF-överraskningen drar sedan ned den till 35 %.</p>
+  <div class="grid two">
+    <div class="card">
+      <h3>Snittton per möte sedan 2016</h3>
+      <div class="chart" data-draw="chart-tone" data-source="board_tone" role="img" aria-label="Direktionens genomsnittliga hök/duva-ton per penningpolitiskt möte sedan 2016"></div>
+    </div>
+    <div class="card">
+      <h3>Ledamöterna vid novembermötet</h3>
+      <div class="tablewrap">
+      <table data-source="members_now" data-row-key="ledamot">
+        <thead><tr><th data-field="ledamot">Ledamot</th><th class="num" data-field="rel_ton">Ton jämfört med mötet</th><th data-field="utbud_syn">Syn på utbudschocker</th><th class="num" data-field="reserv_hok">Hökaktiga reservationer</th></tr></thead>
+        <tbody data-draw="mem-body"></tbody>
+      </table>
+      </div>
+      <p class="small muted" style="margin:var(--cds-gap-sm) 0 0">Utbudssynen är handkodad efter läsning av protokollen 2010–2026. Anna Seim reserverade sig i september 2025 mot en sänkning.</p>
+    </div>
+  </div>
+</section>
+
+<details>
+  <summary>Om data och metod</summary>
+  <ul>
+    <li><b>Räntebanor, marknadens förväntan och KPIF-prognoser</b> kommer från Riksbankens API för penningpolitiska data (hämtat 9 december 2026), rapporterna 2015:1–2026:3. Rapporten 2020:2 saknas eftersom Riksbanken då bara publicerade scenarier.</li>
+    <li><b>KPIF-utfall</b> är historiken i den senaste rapporten (t.o.m. augusti 2026) kompletterad med SCB för september–oktober och snabb-KPI för november.</li>
+    <li><b>Beslutsmodellen</b> är en ordnad logit (sänkning, oförändrat, höjning). Räntebanans signal är banans nivå 45 dagar efter beslutet minus dagens ränta. Marknadssignalen är densamma för marknadens förväntan i rapporten. Tonen är direktionens snittton i förra mötets protokoll.</li>
+    <li><b>Revideringsmodellen</b> är en enkel regression av hur mycket banan (kvartal 2–5) ändras mellan två rapporter, med föregående revidering och KPIF-överraskningen som förklaringsvariabler.</li>
+    <li>Koden finns i repot grosquist/riksbanksanalys (moduler decisions, features, model, profiles).</li>
+  </ul>
+</details>
+
+</div>
+
+<script>
+// Gemensamma hjälpfunktioner
+window.RB = (function () {
+  const loc = d3.formatLocale({decimal: ',', thousands: ' ', grouping: [3], currency: ['', ' kr'], minus: '−'});
+  const f2 = loc.format('.2f'), f1 = loc.format('.1f'), f0 = loc.format('.0f'), fs2 = loc.format('+.2f'), fs1 = loc.format('+.1f');
+  const pq = (s) => { const y = +s.slice(0, 4), m = +s.slice(5, 7); return new Date(Date.UTC(y, m - 2, 15)); }; // mitt i kvartal som slutar månad m
+  const pm = (s) => new Date(Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, 15));
+  const pd = (s) => new Date(Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)));
+  const months = ['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
+  const fmtM = (d) => months[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
+  const fmtD = (d) => d.getUTCDate() + ' ' + months[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
+  const fmtQ = (d) => 'kv' + (Math.floor(d.getUTCMonth() / 3) + 1) + ' ' + d.getUTCFullYear();
+  const C = () => ({cut: dash.colors[0], hike: dash.colors[1], hold: 'var(--cds-chart-muted)'});
+  function placeholder(el, st, msg) {
+    if (st === 'error') { el.replaceChildren(); const p = document.createElement('div'); p.className = 'err'; p.textContent = msg || 'Data kunde inte läsas in.'; el.appendChild(p); }
+    else el.textContent = '—';
+  }
+  function legend(el, items) {
+    el.replaceChildren(...items.map((it) => {
+      const s = document.createElement('span'); const i = document.createElement('i');
+      i.className = 'sw' + (it.dashed ? ' dashed' : '') + (it.box ? ' box' : '');
+      if (it.dashed) i.style.borderColor = it.color; else i.style.background = it.color;
+      if (it.opacity) i.style.opacity = it.opacity;
+      s.append(i, document.createTextNode(it.name)); return s;
+    }));
+  }
+  // Linjediagram med närmaste-punkt-tooltip
+  function lines(el, o) {
+    el.replaceChildren();
+    const W = Math.max(280, el.clientWidth), H = o.height || (el.classList.contains('tall') ? 380 : el.classList.contains('short') ? 220 : 300);
+    const all = o.series.flatMap((s) => s.points);
+    const x = d3.scaleUtc().domain(o.xDomain || d3.extent(all, (p) => p.x)).range([0, 1]);
+    const yd = o.yDomain || d3.extent(all, (p) => p.y);
+    const pad = (yd[1] - yd[0]) * 0.06 || 0.5;
+    const y = d3.scaleLinear().domain([yd[0] - (o.yDomain ? 0 : pad), yd[1] + (o.yDomain ? 0 : pad)]).nice();
+    const svg = d3.select(el).append('svg').attr('height', H).attr('role', 'img').attr('aria-label', el.getAttribute('aria-label') || '');
+    const yt = y.ticks(6);
+    const tmp = svg.append('g').attr('class', 'axis');
+    const wmax = d3.max(yt, (t) => { const n = tmp.append('text').text(o.yFmt(t)); const w = n.node().getComputedTextLength(); n.remove(); return w; }) || 24;
+    tmp.remove();
+    const m = {t: 10, r: 14, b: 26, l: wmax + 12};
+    x.range([m.l, W - m.r]); y.range([H - m.b, m.t]);
+    svg.append('g').attr('class', 'gridline').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).tickValues(yt).tickSize(-(W - m.l - m.r)).tickFormat(''));
+    svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).tickValues(yt).tickFormat(o.yFmt).tickSizeOuter(0));
+    const nx = Math.max(2, Math.floor((W - m.l - m.r) / 70));
+    svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(nx).tickFormat(o.xTickFmt || ((d) => d.getUTCFullYear())).tickSizeOuter(0));
+    if (o.zero && y.domain()[0] < 0 && y.domain()[1] > 0) svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--cds-chart-reference)');
+    if (o.hline != null) svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(o.hline)).attr('y2', y(o.hline)).style('stroke', 'var(--cds-chart-reference)').attr('stroke-dasharray', '3,3');
+    if (o.vline) { svg.append('line').attr('x1', x(o.vline.x)).attr('x2', x(o.vline.x)).attr('y1', m.t).attr('y2', H - m.b).style('stroke', 'var(--cds-chart-reference)').attr('stroke-dasharray', '3,3');
+      svg.append('text').attr('x', x(o.vline.x) + 4).attr('y', m.t + 10).text(o.vline.label).style('fill', 'var(--cds-text-secondary)').style('font-size', '11px'); }
+    for (const s of o.series) {
+      const g = d3.line().x((p) => x(p.x)).y((p) => y(p.y)); if (s.step) g.curve(d3.curveStepAfter);
+      svg.append('path').datum(s.points).attr('d', g).style('fill', 'none').style('stroke', s.color).style('stroke-width', s.width || 2)
+        .style('opacity', s.opacity || 1).attr('stroke-dasharray', s.dashed ? '5,4' : null).attr('stroke-linejoin', 'round').attr('stroke-linecap', 'round');
+      if (s.dots) svg.append('g').selectAll('circle').data(s.points).join('circle').attr('cx', (p) => x(p.x)).attr('cy', (p) => y(p.y)).attr('r', 3)
+        .style('fill', s.color).style('stroke', 'var(--color-panel)').style('stroke-width', 1.5);
+    }
+    // tooltip
+    const hov = o.series.filter((s) => !s.noTip);
+    const pts = hov.flatMap((s) => s.points.map((p) => ({s, p})));
+    const del = d3.Delaunay.from(pts, (d) => x(d.p.x), (d) => y(d.p.y));
+    const tip = d3.select(el).append('div').attr('class', 'tip').style('display', 'none');
+    const dot = svg.append('circle').attr('r', 4.5).style('display', 'none').style('stroke', 'var(--color-panel)').style('stroke-width', 2);
+    svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).style('fill', 'transparent')
+      .on('pointermove', (ev) => {
+        const [mx, my] = d3.pointer(ev); const i = del.find(mx, my); if (i == null) return; const d = pts[i];
+        dot.style('display', null).attr('cx', x(d.p.x)).attr('cy', y(d.p.y)).style('fill', d.s.color);
+        tip.style('display', null).replaceChildren();
+        const t = tip.node(); const b = document.createElement('b'); b.textContent = d.s.tipName ? d.s.tipName(d.p) : d.s.name; t.appendChild(b);
+        for (const line of (o.tip ? o.tip(d.s, d.p) : [])) { t.appendChild(document.createElement('br')); t.appendChild(document.createTextNode(line)); }
+        const tw = t.offsetWidth; let left = x(d.p.x) + 12; if (left + tw > W) left = x(d.p.x) - tw - 12;
+        tip.style('left', Math.max(0, left) + 'px').style('top', Math.max(0, y(d.p.y) - 40) + 'px');
+      })
+      .on('pointerleave', () => { tip.style('display', 'none'); dot.style('display', 'none'); });
+  }
+  function td(text, cls) { const c = document.createElement('td'); if (cls) c.className = cls; c.textContent = text; return c; }
+  return {loc, f2, f1, f0, fs2, fs1, pq, pm, pd, fmtM, fmtD, fmtQ, C, placeholder, legend, lines, td};
+})();
+window.RB_KPIF = 'KPIF';
+</script>
+
+<script>
+// Beräknade värden
+dash.calc('headline', {
+  inputs: ['decision_probs', 'policy_rate', 'path_revision'],
+  title: 'Nyckeltal inför 16 december',
+  description: 'Sannolikheter i procent från modellen räntebana + marknad + ton + stor överraskning, dagens styrränta, sannolikhetsvägd ränta efter beslutet och väntad revidering av räntebanan i baspunkter.',
+  fn: (probs, policyRate, revision) => {
+    const m = probs.find((r) => r.modell === 'Räntebana + marknad + ton + stor överraskning');
+    if (!m || !policyRate.length) return [];
+    const rate = +policyRate[policyRate.length - 1].styrranta;
+    const pc = +m.p_sankning, ph = +m.p_oforandrat, pu = +m.p_hojning;
+    const rev = revision.find((r) => String(r.term).startsWith('Prognos'));
+    return [{
+      rate_now: rate, p_cut_pct: Math.round(pc * 100), p_hold_pct: Math.round(ph * 100), p_hike_pct: Math.round(pu * 100),
+      exp_change_bp: Math.round(25 * (pu - pc) * 10) / 10, exp_rate: Math.round((rate + 0.25 * (pu - pc)) * 100) / 100,
+      rev_bp: rev ? Math.round(+rev.bidrag_pe * 100) : null, rev_pe: rev ? +rev.bidrag_pe : null,
+    }];
+  },
+});
+dash.calc('path_adj', {
+  inputs: ['rate_paths', 'path_revision'],
+  title: 'Septemberbanan justerad med väntad revidering',
+  description: 'Räntebanan från PPR 2026:3 för 2027 och framåt, flyttad med regressionens väntade revidering (samma flytt på alla horisonter).',
+  fn: (paths, revision) => {
+    const rev = revision.find((r) => String(r.term).startsWith('Prognos'));
+    if (!rev) return [];
+    return paths.filter((r) => r.omgang === '2026:3' && r.kvartal >= '2026-12')
+      .map((r) => ({kvartal: r.kvartal, styrranta: r.kvartal === '2026-12' ? +r.styrranta : Math.round((+r.styrranta + +rev.bidrag_pe) * 100) / 100}));
+  },
+});
+dash.calc('surp_avg', {
+  inputs: ['surprises'],
+  title: 'Snittavvikelse mot septemberprognosen',
+  description: 'Genomsnittlig avvikelse (utfall − prognos, pe) september–november 2026 per inflationsmått.',
+  fn: (surprises) => d3.rollups(surprises, (v) => Math.round(d3.mean(v, (r) => +r.overraskning) * 100) / 100, (r) => r.matt).map(([matt, snitt]) => ({matt, snitt})),
+});
+dash.calc('bt_sum', {
+  inputs: ['backtest'],
+  title: 'Modellens träffsäkerhet',
+  description: 'Andel beslut 2012–2026 där modellens mest sannolika utfall var det Riksbanken gjorde.',
+  fn: (backtest) => [{n: backtest.length, ratt_pct: Math.round(100 * d3.mean(backtest, (r) => +r.ratt))}],
+});
+</script>
+
+<script>
+// Rubrikvärden
+const H = (name, field, fmt) => dash.draw(name, (el) => {
+  const d = dash.data('headline');
+  if (d.status !== 'ok' || !d.data.length) return RB.placeholder(el, d.status);
+  const v = d.data[0][field]; el.textContent = v == null ? '—' : fmt(v);
+});
+H('lede-hold', 'p_hold_pct', RB.f0); H('lede-hike', 'p_hike_pct', RB.f0); H('lede-rate', 'rate_now', RB.f2);
+H('t-rate', 'rate_now', RB.f2); H('t-hold', 'p_hold_pct', RB.f0); H('t-hike', 'p_hike_pct', RB.f0); H('t-cut', 'p_cut_pct', RB.f0);
+H('t-exp', 'exp_rate', RB.f2); H('t-expbp', 'exp_change_bp', RB.f1); H('rev-bp', 'rev_bp', (v) => (v > 0 ? '+' : '') + RB.f0(v));
+for (const n of ['sw-cut', 'sw-cut2']) dash.draw(n, (el) => { el.style.background = RB.C().cut; });
+for (const n of ['sw-hike', 'sw-hike2']) dash.draw(n, (el) => { el.style.background = RB.C().hike; });
+
+const RBQ = (name, q) => dash.draw(name, (el) => {
+  const d = dash.data('rate_paths'); if (d.status !== 'ok') return RB.placeholder(el, d.status);
+  const r = d.data.find((x) => x.omgang === '2026:3' && x.kvartal === q); el.textContent = r ? RB.f2(+r.styrranta) : '—';
+});
+RBQ('rb-q4', '2026-12'); RBQ('rb-q1', '2027-03'); RBQ('rb-peak', '2028-03');
+for (const [n, m] of [['sur-xe', 'KPIF-XE'], ['sur-kpif', 'KPIF']]) dash.draw(n, (el) => {
+  const d = dash.data('surp_avg'); if (d.status !== 'ok') return RB.placeholder(el, d.status);
+  const r = d.data.find((x) => x.matt === m); el.textContent = r ? RB.fs2(r.snitt) : '—';
+});
+for (const [n, f] of [['bt-hit', 'ratt_pct'], ['bt-n', 'n']]) dash.draw(n, (el) => {
+  const d = dash.data('bt_sum'); if (d.status !== 'ok' || !d.data.length) return RB.placeholder(el, d.status); el.textContent = RB.f0(d.data[0][f]);
+});
+</script>
+
+<script>
+// Tabeller
+dash.draw('probs-body', (tb) => {
+  const d = dash.data('decision_probs'); tb.replaceChildren();
+  if (d.status !== 'ok') { if (d.status === 'error') { const tr = tb.insertRow(); const c = RB.td('Kunde inte läsa modellernas sannolikheter.', 'err'); c.colSpan = 7; tr.appendChild(c); } return; }
+  const c = RB.C(); const best = d3.min(d.data, (r) => +r.log_score);
+  for (const r of d.data.slice().sort((a, b) => +a.log_score - +b.log_score)) {
+    const tr = document.createElement('tr'); if (+r.log_score === best) tr.className = 'best';
+    tr.appendChild(RB.td(r.modell));
+    const bar = document.createElement('td'); const pb = document.createElement('div'); pb.className = 'pbar';
+    for (const [k, col] of [['p_sankning', c.cut], ['p_oforandrat', c.hold], ['p_hojning', c.hike]]) {
+      const v = +r[k]; if (v <= 0.005) continue; const s = document.createElement('div'); s.style.flex = v; s.style.background = col;
+      if (k === 'p_oforandrat') s.style.color = 'var(--color-fg)'; s.textContent = v >= 0.12 ? RB.f0(v * 100) + ' %' : ''; pb.appendChild(s);
+    }
+    bar.appendChild(pb); tr.appendChild(bar);
+    for (const k of ['p_sankning', 'p_oforandrat', 'p_hojning']) tr.appendChild(RB.td(RB.f2(+r[k]), 'num'));
+    tr.appendChild(RB.td(RB.loc.format('.3f')(+r.log_score), 'num'));
+    tr.appendChild(RB.td(RB.f2(+r.traffsakerhet), 'num'));
+    tb.appendChild(tr);
+  }
+});
+dash.draw('rev-body', (tb) => {
+  const d = dash.data('path_revision'); tb.replaceChildren(); if (d.status !== 'ok') return;
+  for (const r of d.data) {
+    const tr = document.createElement('tr'); if (String(r.term).startsWith('Prognos')) tr.className = 'best';
+    tr.appendChild(RB.td(r.term));
+    tr.appendChild(RB.td(r.koef == null ? '' : RB.loc.format('.3f')(+r.koef), 'num'));
+    tr.appendChild(RB.td(r.t == null ? '' : RB.f2(+r.t), 'num'));
+    tr.appendChild(RB.td(r.varde_nu == null ? '' : RB.loc.format('.3f')(+r.varde_nu), 'num'));
+    tr.appendChild(RB.td(RB.loc.format('+.3f')(+r.bidrag_pe), 'num'));
+    tb.appendChild(tr);
+  }
+});
+dash.draw('sur-body', (tb) => {
+  const d = dash.data('surprises'); tb.replaceChildren(); if (d.status !== 'ok') return;
+  for (const r of d.data) {
+    const tr = document.createElement('tr'); tr.dataset.key = r.matt + ',' + r.manad;
+    tr.appendChild(RB.td(r.matt)); tr.appendChild(RB.td(r.manad));
+    tr.appendChild(RB.td(RB.f2(+r.utfall), 'num')); tr.appendChild(RB.td(RB.f2(+r.prognos), 'num'));
+    tr.appendChild(RB.td(RB.fs2(+r.overraskning), 'num')); tr.appendChild(RB.td(r.kalla, 'small muted'));
+    tb.appendChild(tr);
+  }
+});
+dash.draw('score-body', (tb) => {
+  const d = dash.data('scores'); tb.replaceChildren(); if (d.status !== 'ok') return;
+  for (const r of d.data) {
+    const tr = document.createElement('tr'); if (r.modell === 'Räntebana + marknad + ton + stor överraskning') tr.className = 'best';
+    tr.appendChild(RB.td(r.modell)); tr.appendChild(RB.td(RB.f0(+r.n), 'num'));
+    tr.appendChild(RB.td(RB.f2(+r.traffsakerhet), 'num')); tr.appendChild(RB.td(RB.f2(+r.traff_vid_andring), 'num'));
+    tr.appendChild(RB.td(RB.f0(+r.falsklarm), 'num'));
+    tr.appendChild(RB.td(r.log_score == null || r.log_score === '' ? '' : RB.loc.format('.3f')(+r.log_score), 'num'));
+    tb.appendChild(tr);
+  }
+});
+dash.draw('mem-body', (tb) => {
+  const d = dash.data('members_now'); tb.replaceChildren(); if (d.status !== 'ok') return;
+  for (const r of d.data) {
+    const tr = document.createElement('tr');
+    tr.appendChild(RB.td(r.ledamot)); tr.appendChild(RB.td(RB.fs2(+r.rel_ton), 'num'));
+    tr.appendChild(RB.td(r.utbud_syn)); tr.appendChild(RB.td(RB.f0(+r.reserv_hok), 'num'));
+    tb.appendChild(tr);
+  }
+});
+</script>
+
+<script>
+// Diagram: räntebanan nu
+dash.draw('legend-path', (el) => RB.legend(el, [
+  {name: 'Styrränta', color: 'var(--color-fg)'}, {name: 'Räntebana sep 2026', color: dash.colors[0]},
+  {name: 'Räntebana jun 2026', color: dash.colors[0], opacity: 0.4}, {name: 'Marknaden sep 2026', color: dash.colors[2]},
+  {name: 'Modellens justerade bana', color: dash.colors[1], dashed: true}]));
+dash.draw('chart-path', (el) => {
+  const P = dash.data('rate_paths'), M = dash.data('market_paths'), R = dash.data('policy_rate'), A = dash.data('path_adj');
+  for (const s of [P, M, R]) if (s.status !== 'ok') return RB.placeholder(el, s.status);
+  const start = new Date(Date.UTC(2024, 0, 1)), today = new Date(Date.UTC(2026, 11, 9));
+  const rp = R.data.map((r) => ({x: RB.pd(r.datum), y: +r.styrranta})).filter((p) => p.x >= new Date(Date.UTC(2023, 0, 1)));
+  rp.push({x: today, y: rp[rp.length - 1].y});
+  const first = R.data.filter((r) => RB.pd(r.datum) <= start).pop(); rp.unshift({x: start, y: +first.styrranta});
+  const clip = rp.filter((p) => p.x >= start);
+  const path = (rows, rd) => rows.filter((r) => r.omgang === rd).map((r) => ({x: RB.pq(r.kvartal), y: +r.styrranta, q: r.kvartal}));
+  const ser = [
+    {name: 'Räntebana jun 2026', color: dash.colors[0], opacity: 0.4, points: path(P.data, '2026:2')},
+    {name: 'Marknaden sep 2026', color: dash.colors[2], points: path(M.data, '2026:3')},
+    {name: 'Räntebana sep 2026', color: dash.colors[0], width: 2.5, points: path(P.data, '2026:3')},
+  ];
+  if (A.status === 'ok' && A.data.length) ser.push({name: 'Modellens justerade bana', color: dash.colors[1], dashed: true, points: A.data.map((r) => ({x: RB.pq(r.kvartal), y: +r.styrranta}))});
+  ser.push({name: 'Styrränta', color: 'var(--color-fg)', width: 2.5, step: true, points: clip, tipName: () => 'Styrränta'});
+  RB.lines(el, {series: ser, yFmt: (v) => RB.f2(v), xDomain: [start, new Date(Date.UTC(2029, 9, 1))], vline: {x: new Date(Date.UTC(2026, 11, 16)), label: '16 dec'},
+    tip: (s, p) => [s.name === 'Styrränta' ? RB.fmtD(p.x) + ': ' + RB.f2(p.y) + ' %' : RB.fmtQ(p.x) + ': ' + RB.f2(p.y) + ' % (kvartalsmedel)']});
+});
+
+// Diagram: alla räntebanor
+dash.draw('legend-spag', (el) => RB.legend(el, [{name: 'Styrränta', color: 'var(--color-fg)'}, {name: 'Räntebana i en rapport', color: dash.colors[0], opacity: 0.45}, {name: 'Senaste banan (sep 2026)', color: dash.colors[1]}]));
+dash.draw('chart-spag', (el) => {
+  const P = dash.data('rate_paths'), R = dash.data('policy_rate');
+  for (const s of [P, R]) if (s.status !== 'ok') return RB.placeholder(el, s.status);
+  const byRound = d3.groups(P.data, (r) => r.omgang);
+  const ser = byRound.map(([rd, rows]) => ({name: 'PPR ' + rd, color: rd === '2026:3' ? dash.colors[1] : dash.colors[0], width: rd === '2026:3' ? 2.5 : 1.2, opacity: rd === '2026:3' ? 1 : 0.45,
+    pub: rows[0].publicerad, points: rows.map((r) => ({x: RB.pq(r.kvartal), y: +r.styrranta}))}));
+  ser.sort((a, b) => (a.name === 'PPR 2026:3') - (b.name === 'PPR 2026:3'));
+  const start = new Date(Date.UTC(2015, 0, 1)), today = new Date(Date.UTC(2026, 11, 9));
+  const rp = R.data.map((r) => ({x: RB.pd(r.datum), y: +r.styrranta})).filter((p) => p.x >= start);
+  const first = R.data.filter((r) => RB.pd(r.datum) < start).pop(); rp.unshift({x: start, y: +first.styrranta}); rp.push({x: today, y: rp[rp.length - 1].y});
+  ser.push({name: 'Styrränta', color: 'var(--color-fg)', width: 2.5, step: true, points: rp});
+  RB.lines(el, {series: ser, yFmt: (v) => RB.f2(v), zero: true, xDomain: [start, new Date(Date.UTC(2029, 9, 1))],
+    tip: (s, p) => s.name === 'Styrränta' ? [RB.fmtD(p.x) + ': ' + RB.f2(p.y) + ' %'] : ['Publicerad ' + s.pub, RB.fmtQ(p.x) + ': ' + RB.f2(p.y) + ' %']});
+});
+</script>
+
+<script>
+// KPIF-diagram
+document.querySelectorAll('#kpif-measure').forEach((sel) => sel.addEventListener('change', () => {
+  window.RB_KPIF = sel.value; for (const n of ['chart-12m', 'chart-hz', 'chart-mon']) dash.draw(n);
+}));
+dash.draw('legend-12m', (el) => RB.legend(el, [{name: 'Prognos 12 mån fram', color: dash.colors[0]}, {name: 'Utfall', color: 'var(--color-fg)'}]));
+dash.draw('chart-12m', (el) => {
+  const d = dash.data('kpif_12m'); if (d.status !== 'ok') return RB.placeholder(el, d.status);
+  const rows = d.data.filter((r) => r.matt === window.RB_KPIF);
+  const fx = (r) => RB.pd(r.publicerad);
+  RB.lines(el, {series: [
+    {name: 'Prognos 12 mån fram', color: dash.colors[0], dots: true, points: rows.map((r) => ({x: fx(r), y: +r.prognos_12m, r}))},
+    {name: 'Utfall', color: 'var(--color-fg)', dots: true, points: rows.map((r) => ({x: fx(r), y: +r.utfall, r}))},
+  ], yFmt: (v) => RB.f0(v), hline: 2, tip: (s, p) => ['PPR ' + p.r.omgang + ' (' + p.r.publicerad + ')', 'Prognos ' + RB.f2(+p.r.prognos_12m) + ' %, utfall ' + RB.f2(+p.r.utfall) + ' %', 'Fel ' + RB.fs2(+p.r.fel) + ' pe']});
+});
+dash.draw('legend-hz', (el) => RB.legend(el, [{name: 'RMSE', color: dash.colors[0]}, {name: 'Medelfel (utfall − prognos)', color: dash.colors[1]}]));
+dash.draw('chart-hz', (el) => {
+  const d = dash.data('kpif_horizon'); if (d.status !== 'ok') return RB.placeholder(el, d.status);
+  const rows = d.data.filter((r) => r.matt === window.RB_KPIF);
+  const base = Date.UTC(2000, 0, 1); const hx = (h) => new Date(base + h * 864e5 * 30.4);
+  RB.lines(el, {series: [
+    {name: 'RMSE', color: dash.colors[0], dots: true, points: rows.map((r) => ({x: hx(+r.horisont_man), y: +r.rmse, r}))},
+    {name: 'Medelfel', color: dash.colors[1], dots: true, points: rows.map((r) => ({x: hx(+r.horisont_man), y: +r.medelfel, r}))},
+  ], yFmt: (v) => RB.f1(v), zero: true, xDomain: [hx(0), hx(25)], yDomain: [Math.min(0, d3.min(rows, (r) => +r.medelfel)), d3.max(rows, (r) => +r.rmse) * 1.05],
+    xTickFmt: (dt) => RB.f0(Math.round((dt - base) / (864e5 * 30.4))) + ' mån',
+    tip: (s, p) => [RB.f0(+p.r.horisont_man) + ' mån, ' + RB.f0(+p.r.n) + ' prognoser', s.name + ': ' + RB.f2(p.y) + ' pe']});
+});
+dash.draw('legend-mon', (el) => RB.legend(el, [{name: 'Utfall', color: 'var(--color-fg)'}, {name: 'Prognos sep 2026', color: dash.colors[0], dashed: true}, {name: 'Utfall efter rapporten (SCB, snabb-KPI)', color: dash.colors[1]}]));
+dash.draw('chart-mon', (el) => {
+  const d = dash.data('kpif_monthly'); if (d.status !== 'ok') return RB.placeholder(el, d.status);
+  const rows = d.data.filter((r) => r.matt === window.RB_KPIF);
+  const pt = (r) => ({x: RB.pm(r.manad), y: +r.varde, r});
+  const hist = rows.filter((r) => r.serie === 'Utfall' && r.manad <= '2026-08').map(pt);
+  const fc = rows.filter((r) => r.serie.startsWith('Prognos')).map(pt);
+  const post = rows.filter((r) => r.serie !== 'Utfall' || r.manad > '2026-08').filter((r) => !r.serie.startsWith('Prognos')).map(pt);
+  if (hist.length) post.unshift(hist[hist.length - 1]);
+  RB.lines(el, {series: [
+    {name: 'Utfall', color: 'var(--color-fg)', points: hist},
+    {name: 'Prognos sep 2026', color: dash.colors[0], dashed: true, points: fc},
+    {name: 'Utfall efter rapporten', color: dash.colors[1], dots: true, points: post},
+  ], yFmt: (v) => RB.f0(v), hline: 2, zero: true, tip: (s, p) => [RB.fmtM(p.x) + ': ' + RB.f2(p.y) + ' %' + (p.r && p.r.serie === 'Utfall (snabb-KPI)' ? ' (snabb-KPI)' : '')]});
+});
+</script>
+
+<script>
+// Backtest och direktionens ton
+dash.draw('chart-bt', (el) => {
+  const d = dash.data('backtest'); if (d.status !== 'ok') return RB.placeholder(el, d.status);
+  el.replaceChildren();
+  const rows = d.data; const W = Math.max(280, el.clientWidth), H = 220, m = {t: 22, r: 8, b: 26, l: 34};
+  const x = d3.scaleBand().domain(rows.map((r) => r.datum)).range([m.l, W - m.r]).paddingInner(rows.length > 60 && W < 600 ? 0.05 : 0.15);
+  const y = d3.scaleLinear().domain([0, 1]).range([H - m.b, m.t]);
+  const c = RB.C(); const svg = d3.select(el).append('svg').attr('height', H).attr('role', 'img').attr('aria-label', el.getAttribute('aria-label'));
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(2).tickFormat((v) => RB.f0(v * 100) + ' %').tickSizeOuter(0));
+  const years = rows.map((r) => r.datum).filter((dt, i, a) => i === 0 || dt.slice(0, 4) !== a[i - 1].slice(0, 4));
+  const every = Math.ceil(years.length / Math.max(2, Math.floor((W - m.l) / 55)));
+  svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues(years.filter((_, i) => i % every === 0)).tickFormat((dt) => dt.slice(0, 4)).tickSizeOuter(0));
+  const g = svg.append('g');
+  for (const r of rows) {
+    let acc = 0;
+    for (const [k, col] of [['p_sankning', c.cut], ['p_oforandrat', c.hold], ['p_hojning', c.hike]]) {
+      const v = +r[k]; g.append('rect').attr('x', x(r.datum)).attr('width', x.bandwidth()).attr('y', y(acc + v)).attr('height', Math.max(0, y(acc) - y(acc + v))).style('fill', col); acc += v;
+    }
+    const oc = +r.utfall; g.append('circle').attr('cx', x(r.datum) + x.bandwidth() / 2).attr('cy', m.t - 10).attr('r', Math.min(4, Math.max(2, x.bandwidth() / 2)))
+      .style('fill', oc < 0 ? c.cut : oc > 0 ? c.hike : 'var(--cds-chart-muted)').style('stroke', +r.ratt ? 'none' : 'var(--color-bad)').style('stroke-width', 1.5);
+  }
+  const tip = d3.select(el).append('div').attr('class', 'tip').style('display', 'none');
+  const lab = (v) => (v < 0 ? 'Sänkning' : v > 0 ? 'Höjning' : 'Oförändrat');
+  svg.append('rect').attr('x', m.l).attr('y', 0).attr('width', W - m.l - m.r).attr('height', H - m.b).style('fill', 'transparent')
+    .on('pointermove', (ev) => {
+      const [mx] = d3.pointer(ev); const i = Math.max(0, Math.min(rows.length - 1, Math.floor((mx - m.l) / x.step()))); const r = rows[i];
+      const t = tip.node(); t.replaceChildren(); const b = document.createElement('b'); b.textContent = RB.fmtD(RB.pd(r.datum)); t.appendChild(b);
+      for (const s of ['Sänkning ' + RB.f0(100 * r.p_sankning) + ' %, oförändrat ' + RB.f0(100 * r.p_oforandrat) + ' %, höjning ' + RB.f0(100 * r.p_hojning) + ' %',
+        'Beslut: ' + lab(+r.utfall) + (+r.andring ? ' (' + RB.fs2(+r.andring) + ' pe)' : '') + (+r.ratt ? ' · rätt' : ' · fel')]) { t.appendChild(document.createElement('br')); t.appendChild(document.createTextNode(s)); }
+      let left = x(r.datum) + 10; if (left + t.offsetWidth > W) left = x(r.datum) - t.offsetWidth - 6; tip.style('display', null).style('left', Math.max(0, left) + 'px').style('top', '30px');
+    }).on('pointerleave', () => tip.style('display', 'none'));
+});
+dash.draw('chart-tone', (el) => {
+  const d = dash.data('board_tone'); if (d.status !== 'ok') return RB.placeholder(el, d.status);
+  RB.lines(el, {series: [{name: 'Direktionens ton', color: dash.colors[0], dots: true, points: d.data.map((r) => ({x: RB.pd(r.mote), y: +r.ton, r}))}],
+    yFmt: (v) => RB.f1(v), zero: true, tip: (s, p) => [RB.fmtD(p.x) + ': ' + RB.f2(p.y), RB.f0(+p.r.ledamoter) + ' ledamöter' + ((+p.r.reserv_hok + +p.r.reserv_duv) ? ', reservationer: ' + p.r.reserv_hok + ' hök, ' + p.r.reserv_duv + ' duv' : '')]});
+});
+</script>
