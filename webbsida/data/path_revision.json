@@ -1,0 +1,60 @@
+{
+ "rows": [
+  {
+   "term": "Konstant",
+   "koef": -0.022,
+   "t": -0.89,
+   "varde_nu": 1.0,
+   "bidrag_pe": -0.022
+  },
+  {
+   "term": "KPIF-överraskning sedan förra rapporten",
+   "koef": 0.021,
+   "t": 0.21,
+   "varde_nu": -0.353,
+   "bidrag_pe": -0.007
+  },
+  {
+   "term": "Föregående revidering av räntebanan",
+   "koef": 0.619,
+   "t": 7.45,
+   "varde_nu": 0.233,
+   "bidrag_pe": 0.144
+  },
+  {
+   "term": "Prognos: revidering till PPR 2026:4",
+   "koef": null,
+   "t": null,
+   "varde_nu": null,
+   "bidrag_pe": 0.114
+  }
+ ],
+ "meta": [
+  {
+   "label": "pathrev.py",
+   "value": "# Hur mycket brukar Riksbanken revidera räntebanan (kvartal 2–5) till nästa rapport?\n# OLS på 98 omgångar: revidering = a + b*KPIF-överraskning + c*föregående revidering.\nimport json, numpy as np, pandas as pd\nf = pd.read_csv('/mnt/project-files/beslutsmodell/data/features.csv')\nfc = json.load(open('/mnt/project-files/beslutsmodell/data/forecast.json'))['features']\ng = f.dropna(subset=['path_rev']).groupby('round').first().reset_index()\ng['lag'] = g.path_rev.shift(1)\ng = g.dropna(subset=['surprise', 'lag'])\nX = np.column_stack([np.ones(len(g)), g.surprise, g.lag]); y = g.path_rev.values\nb = np.linalg.lstsq(X, y, rcond=None)[0]; e = y - X @ b\ns2 = e @ e / (len(y) - 3); se = np.sqrt(np.diag(s2 * np.linalg.inv(X.T @ X)))\nx0 = np.array([1, fc['surprise'], fc['path_rev']]); pred = float(x0 @ b); sd = float(np.sqrt(s2))\nrows = [\n  dict(term='Konstant', koef=round(b[0], 3), t=round(b[0]/se[0], 2), varde_nu=1.0, bidrag_pe=round(b[0], 3)),\n  dict(term='KPIF-överraskning sedan förra rapporten', koef=round(b[1], 3), t=round(b[1]/se[1], 2), varde_nu=round(fc['surprise'], 3), bidrag_pe=round(b[1]*fc['surprise'], 3)),\n  dict(term='Föregående revidering av räntebanan', koef=round(b[2], 3), t=round(b[2]/se[2], 2), varde_nu=round(fc['path_rev'], 3), bidrag_pe=round(b[2]*fc['path_rev'], 3)),\n  dict(term='Prognos: revidering till PPR 2026:4', koef=None, t=None, varde_nu=None, bidrag_pe=round(pred, 3)),\n]\nmeta = [dict(label='pathrev.py', value=open(__file__).read(), type='code', lang='python'),\n        dict(label='Input', value='beslutsmodell/data/features.csv, forecast.json'),\n        dict(label='n', value=str(len(y))), dict(label='R²', value=f\"{1 - e@e/((y-y.mean())@(y-y.mean())):.2f}\"),\n        dict(label='Residualens std (pe)', value=f\"{sd:.2f}\"),\n        dict(label='80 % intervall (pe)', value=f\"{pred-1.2816*sd:.2f} till {pred+1.2816*sd:.2f}\")]\njson.dump(dict(rows=rows, meta=meta), open('data/path_revision.json', 'w'), ensure_ascii=False, indent=1)\nprint(rows, meta[3:])\n",
+   "type": "code",
+   "lang": "python"
+  },
+  {
+   "label": "Input",
+   "value": "beslutsmodell/data/features.csv, forecast.json"
+  },
+  {
+   "label": "n",
+   "value": "99"
+  },
+  {
+   "label": "R²",
+   "value": "0.39"
+  },
+  {
+   "label": "Residualens std (pe)",
+   "value": "0.24"
+  },
+  {
+   "label": "80 % intervall (pe)",
+   "value": "-0.20 till 0.43"
+  }
+ ]
+}
