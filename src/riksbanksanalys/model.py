@@ -25,6 +25,7 @@ from scipy.special import expit
 
 from riksbanksanalys import decisions as D
 from riksbanksanalys.features import build_features, core_features, load_inputs
+from riksbanksanalys.profile_features import profile_features
 
 CLASSES = np.array([-1, 0, 1])
 TEST_START = "2012-01-01"
@@ -39,6 +40,10 @@ MODELS = {
     "Bas + marknad": ["path_signal", "surprise", "revision", "mkt_signal"],
     "Full: bas + förra beslutet + marknad": ["path_signal", "surprise", "revision", "prev_dir",
                                             "mkt_signal", "path_rev"],
+    # Ledamotsprofiler ur protokollen (kräver data/profiler, se profile_features.py)
+    "Räntebana + ton": ["path_signal", "tone_prev"],
+    "Bas + ton": ["path_signal", "surprise", "revision", "tone_prev"],
+    "Räntebana + marknad + ton": ["path_signal", "mkt_signal", "tone_prev"],
 }
 MAIN_MODEL = "Bas: räntebana + inflation"
 
@@ -94,6 +99,10 @@ def benchmarks(F: pd.DataFrame) -> pd.DataFrame:
     }, index=F.index)
 
 
+def _available(F: pd.DataFrame) -> dict[str, list[str]]:
+    return {n: c for n, c in MODELS.items() if all(x in F.columns for x in c)}
+
+
 def _design(F: pd.DataFrame, cols: list[str]) -> np.ndarray:
     return F[cols].fillna(0.0).to_numpy(float)
 
@@ -105,7 +114,7 @@ def backtest(F: pd.DataFrame, test_start: str = TEST_START, l2: float = 1.0) -> 
     for day in F.index[F.index >= test_start]:
         train = F[F.index < day]
         row = {"date": day, "actual": int(F.at[day, "direction"]), "change": F.at[day, "change"]}
-        for name, cols in MODELS.items():
+        for name, cols in _available(F).items():
             m = OrderedLogit(l2).fit(_design(train, cols), train.direction.to_numpy())
             p = m.predict_proba(_design(F.loc[[day]], cols))[0]
             means = train.groupby("direction").change.mean().reindex(CLASSES).fillna(0).to_numpy()
@@ -122,7 +131,7 @@ def score(bt: pd.DataFrame, mask: pd.Series | None = None) -> pd.DataFrame:
     y = bt.actual.to_numpy()
     moves = y != 0
     res = []
-    for name in MODELS:
+    for name in [n for n in MODELS if f"{n}|p0" in bt.columns]:
         P = bt[[f"{name}|p{c}" for c in CLASSES]].to_numpy()
         pred = CLASSES[P.argmax(1)]
         Y = (y[:, None] == CLASSES[None, :]).astype(float)
@@ -151,18 +160,20 @@ def fit_full(F: pd.DataFrame, cols: list[str], l2: float = 1.0) -> OrderedLogit:
     return OrderedLogit(l2).fit(_design(F, cols), F.direction.to_numpy())
 
 
-def forecast_next(inp, F: pd.DataFrame, day: str, l2: float = 1.0) -> dict:
+def forecast_next(inp, F: pd.DataFrame, day: str, l2: float = 1.0, profiles: tuple[Path, Path] | None = None) -> dict:
     """Prognos för ett kommande beslut med det som är känt i dag."""
     dec = inp.decisions.sort_values("date")
     last = dec.iloc[-1]
     outcomes_last = max(inp.outcomes["KPIF"].index.max(), inp.outcomes["XE"].index.max())
     X = core_features(inp, pd.Series([pd.Timestamp(day)]), rate_now=[last.rate_after],
                       prev_dir=[last.direction], last_known=outcomes_last)
+    if profiles is not None:
+        X = X.join(profile_features(X.index, X, *profiles))
     out = {"date": day, "rate_now": float(last.rate_after), "features": X.iloc[0].to_dict(),
            "models": {}}
     Fd = F.dropna(subset=["path_signal"])
     means = Fd.groupby("direction").change.mean().reindex(CLASSES).fillna(0).to_numpy()
-    for name, cols in MODELS.items():
+    for name, cols in _available(F).items():
         m = fit_full(F, cols, l2)
         p = m.predict_proba(_design(X, cols))[0]
         out["models"][name] = {
@@ -184,10 +195,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     p.add_argument("--out", type=Path, default=Path("data/model"))
     p.add_argument("--next", default=D.UPCOMING_MEETINGS[0], help="datum för nästa beslut")
     p.add_argument("--l2", type=float, default=1.0)
+    p.add_argument("--profiler", type=Path, default=Path("data/profiler"),
+                   help="utdata från ledamotsprofiler (hoppas över om den saknas)")
+    p.add_argument("--protokoll", type=Path, default=Path("data/protokoll"))
     a = p.parse_args(argv)
     a.out.mkdir(parents=True, exist_ok=True)
     inp = load_inputs(a.data)
     F = build_features(inp)
+    profiles = None
+    if (a.profiler / "board_meeting.csv").exists() and (a.protokoll / "meetings.csv").exists():
+        profiles = (a.profiler, a.protokoll)
+        F = F.join(profile_features(F.index, F, *profiles))
+    else:
+        print(f"Hittade inga ledamotsprofiler i {a.profiler}; kör utan dem.")
     F.to_csv(a.out / "features.csv")
     bt = backtest(F, l2=a.l2)
     bt.to_csv(a.out / "backtest.csv")
@@ -198,7 +218,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         s = score(bt, mask)
         s.to_csv(a.out / f"score_{label.split()[0].replace('–', '_')}.csv")
         print(f"\n== {label} ==\n{s.round(3).to_string()}")
-    fc = forecast_next(inp, F, a.next, a.l2)
+    fc = forecast_next(inp, F, a.next, a.l2, profiles)
     (a.out / "forecast.json").write_text(json.dumps(fc, indent=2, ensure_ascii=False, default=str))
     m = fc["models"][MAIN_MODEL]
     print(f"\nPrognos {a.next} ({MAIN_MODEL}): sänkning {m['p_cut']:.0%}, oförändrat {m['p_hold']:.0%}, "

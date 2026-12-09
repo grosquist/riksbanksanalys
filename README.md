@@ -94,3 +94,15 @@ Tre mått:
 Filer i `data/profiler/`: `member_meeting.csv`, `member_year.csv`, `member_period.csv`, `board_meeting.csv` (direktionens snittton per möte, för beslutsmodellen), `sentences.csv`, `supply_sentences.csv`, `dissents.csv`, `supply_views.csv`.
 
 Kontroll: textens relativa ton har samma tecken som reservationen i 72 % av 65 fall. Måttet missar ledamöter som röstar hökaktigt utan att låta hökaktiga (Henry Ohlsson 2015–19), så läs röstning och text tillsammans.
+
+## Beslutsmodell med ledamotsprofiler
+
+`beslutsmodell` (ordnad logit för sänkning/oförändrat/höjning, utvärderad med expanderande fönster från 2012) läser in profilerna från `data/profiler` om de finns (`--profiler`, `--protokoll`) och lägger till variablerna i `profile_features.py`, bland annat `tone_prev`: direktionens snittton i senast *publicerade* protokoll före beslutet.
+
+```bash
+uv run riksbank-protokoll --out data/protokoll
+uv run ledamotsprofiler
+uv run beslutsmodell
+```
+
+Resultat på 91 beslut 2012–2026 (log score, lägre är bättre): räntebanan 0,525 → räntebana + ton 0,500; räntebana + marknad 0,471 → räntebana + marknad + ton 0,460. Tonen höjer andelen rätt förutsagda ränteändringar från 59 % till 72 %, men ger några fler falsklarm, och förbättringen är inte statistiskt säker (t ≈ 0,6–1,2). Sammansättning, reservationer och syn på utbudschocker tillför inget.
