@@ -16,6 +16,7 @@ dev = ["pytest>=8,<10"]
 riksbank-prognoser = "riksbanksanalys.riksbank_forecasts:main"
 scb-inflation = "riksbanksanalys.inflation:main"
 riksbank-protokoll = "riksbanksanalys.protocols:main"
+ledamotsprofiler = "riksbanksanalys.profiles:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/riksbanksanalys"]
