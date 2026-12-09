@@ -76,3 +76,35 @@ Filer i `data/protokoll/`:
 - `speakers.csv`: inlägg och ord per talare och år, för att kontrollera uppdelningen. `known_member = False` visar namn som inte finns i listan över direktionsledamöter i koden.
 
 PDF:er som redan finns hämtas inte igen. riksbank.se nås inte från alla nätverk (t.ex. molnmiljöer), så kör hämtningen lokalt.
+
+## Ledamotsprofiler
+
+`ledamotsprofiler` (eller `python -m riksbanksanalys.profiles`) läser `data/protokoll/statements.csv` och bygger profiler per direktionsledamot:
+
+```bash
+uv run ledamotsprofiler --protokoll data/protokoll --out data/profiler
+```
+
+Tre mått:
+
+- **Röstning**: alla formella reservationer 2010–2026 är genomlästa och kodade för hand (`DISSENTS` i koden): +1 ville ha stramare politik, −1 mer expansiv, separat för ränta och balansräkning. Från 2023 står reservationerna i protokollsbilagan, så de är hämtade ur ledamöternas egna inlägg.
+- **Hök/duva-ton och avvägning (text)**: varje mening klassas med ett svenskt lexikon i Apel & Blix Grimaldis (2012) anda: ekonomiskt begrepp + riktningsord (t.ex. "inflationen stiger" = hök, "arbetslösheten stiger" = duva) och uttalade räntepreferenser ("höja räntan", "lägre räntebana") med dubbel vikt. `rel_tone` är tonen minus mötets snitt, så konjunkturläget tas bort. `real_share`/`rel_real_share` mäter hur stor del av meningarna om målvariabler som gäller real ekonomi i stället för inflation; `fin_share` hur ofta finansiell stabilitet tas upp (uppmärksamhet, inte riktning).
+- **Utbudschocker**: meningar om energi, livsmedel, olja, råvaror och flaskhalsar (`supply_sentences.csv`) klassas som "se igenom" eller "agera". Lexikonet är grovt, så den primära bedömningen är handkodad efter genomläsning (`SUPPLY_VIEWS`, skala −2 se igenom … +2 agera, med citat).
+
+Filer i `data/profiler/`: `member_meeting.csv`, `member_year.csv`, `member_period.csv`, `board_meeting.csv` (direktionens snittton per möte, för beslutsmodellen), `sentences.csv`, `supply_sentences.csv`, `dissents.csv`, `supply_views.csv`.
+
+Kontroll: textens relativa ton har samma tecken som reservationen i 72 % av 65 fall. Måttet missar ledamöter som röstar hökaktigt utan att låta hökaktiga (Henry Ohlsson 2015–19), så läs röstning och text tillsammans.
+
+## Beslutsmodell med ledamotsprofiler
+
+`beslutsmodell` (ordnad logit för sänkning/oförändrat/höjning, utvärderad med expanderande fönster från 2012) läser in profilerna från `data/profiler` om de finns (`--profiler`, `--protokoll`) och lägger till variablerna i `profile_features.py`, bland annat `tone_prev`: direktionens snittton i senast *publicerade* protokoll före beslutet.
+
+```bash
+uv run riksbank-protokoll --out data/protokoll
+uv run ledamotsprofiler
+uv run beslutsmodell
+```
+
+Resultat på 91 beslut 2012–2026 (log score, lägre är bättre): räntebanan 0,525 → räntebana + ton 0,500; räntebana + marknad 0,471 → räntebana + marknad + ton 0,460. Tonen höjer andelen rätt förutsagda ränteändringar från 59 % till 72 %, men ger några fler falsklarm, och förbättringen är inte statistiskt säker (t ≈ 0,6–1,2). Sammansättning, reservationer och syn på utbudschocker tillför inget.
+
+Stora KPIF-överraskningar (`surprise_big` i `features.py`): bara den del av överraskningen mot Riksbankens månadsbana som ligger utanför ±0,3 procentenheter räknas. Räntebana + marknad + ton + stor överraskning ger log score 0,433 (mot 0,460) och träffar alla 15 beslut 2021–2023, bland annat höjningen i april 2022. Utanför 2021–2023 är skillnaden försumbar (0,480 mot 0,484). Med dödzon 0,2 blir resultatet nästan detsamma, med 0,5 sämre. Utvärderingen sparas även separat för 2021–2023 och övriga år (`score_2021_2023.csv`, `score_Utom.csv`).
